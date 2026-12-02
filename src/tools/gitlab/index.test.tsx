@@ -103,6 +103,9 @@ describe("GitLab tool", () => {
     localStorage.setItem("devkit.gitlab", JSON.stringify({ base: BASE, token: "secret", user: "dev", tab: "mrs" }));
     const C = tool.component;
     render(<C />);
+    // Nothing is fetched until Load is pressed.
+    expect(calls).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button", { name: /Load/ }));
     expect(await screen.findByText("Add login page")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/1 merge requests/));
     expect(calls.length).toBeGreaterThanOrEqual(3);
@@ -119,6 +122,7 @@ describe("GitLab tool", () => {
     localStorage.setItem("devkit.gitlab", JSON.stringify({ base: BASE, token: "bad", user: "dev", tab: "mrs" }));
     const C = tool.component;
     render(<C />);
+    await userEvent.click(screen.getByRole("button", { name: /Load/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/token/);
   });
 });
