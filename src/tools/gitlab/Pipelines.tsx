@@ -12,7 +12,13 @@ import {
   pipelineDuration,
   pipelineEnd,
   pool,
+  projectPath,
   projectUrl,
+  activityFromEvents,
+  inGroup,
+  CONCURRENCY,
+  REQUEST_BUDGET,
+  type ApiEvent,
   refUrl,
   sinceIso,
   sortRows,
@@ -25,10 +31,6 @@ import { Ext, ProjectCell, StatusBadge, StatusChips, Table, fmtT, saveCache, typ
 
 type Prefs = GitLabSettings["pipelines"];
 
-interface ApiProject {
-  id: number;
-  path_with_namespace: string;
-}
 interface ApiPipeline {
   id: number;
   project_id: number;
@@ -88,31 +90,18 @@ export function Pipelines({
     return u[0].id;
   }, [cache, client, conn.user]);
 
-  /** Fast scan: projects with the user's recent activity (events) plus projects that had their pipelines before. */
-  const activeProjectIds = useCallback(
-    async (since: string): Promise<Set<number> | null> => {
-      try {
-        const uid = await userId();
-        const after = new Date(Date.parse(since) - 864e5).toISOString().slice(0, 10);
-        const ev = await client.paged<{ project_id?: number }>(`/users/${uid}/events`, { after }, 10);
-        const ids = new Set(ev.map((e) => e.project_id).filter((x): x is number => typeof x === "number"));
-        for (const id of cache.known) ids.add(id);
-        return ids;
-      } catch {
-        return null;
-      }
-    },
-    [cache, client, userId],
-  );
-
-  /** Commit titles and timings aren't in the list API: fetch them, cache what can't change. */
+  /**
+   * Commit titles and timings aren't in the list API. Titles come from push events or the cache; timings of a
+   * finished pipeline are cached for good. Only what's still missing is asked for, newest pipelines first.
+   */
   const enrich = useCallback(
     async (list: PipelineRow[], base: string) => {
       let done = 0;
-      await pool(list, 12, async (r) => {
+      const ordered = [...list].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+      await pool(ordered, CONCURRENCY, async (r) => {
         const ck = `${r.project_id}:${r.sha}`;
         const pk = `${r.project_id}:${r.id}`;
-        if (cache.commits[ck] == null) {
+        if (cache.commits[ck] == null && !client.exhausted()) {
           try {
             cache.commits[ck] = (await client.api<{ title?: string }>(`/projects/${r.project_id}/repository/commits/${r.sha}`)).title || "";
           } catch {
@@ -122,7 +111,7 @@ export function Pipelines({
         r.commit = cache.commits[ck] || "";
         const hit = cache.pipes[pk];
         if (hit) Object.assign(r, hit);
-        else {
+        else if (!client.exhausted()) {
           try {
             const p = await client.api<ApiPipeline>(`/projects/${r.project_id}/pipelines/${r.id}`);
             const d = { duration: p.duration, started_at: p.started_at, finished_at: p.finished_at };
@@ -139,51 +128,58 @@ export function Pipelines({
     [cache, client],
   );
 
+  /**
+   * Only the user's own work: the projects they acted in (events) within Days, then their own pipelines there.
+   * No project listing, no scan of every project.
+   */
   const run = useCallback(async () => {
     if (busy.current || !conn.user.trim()) return;
     busy.current = true;
-    onBusy(true, "Listing projects…");
+    client.startRun();
+    onBusy(true, "Reading your activity…");
     setError(null);
     const t0 = performance.now();
     const since = sinceIso(conn.days);
     const group = conn.group.trim();
-    const fast = prefs.mode === "fast";
+    const user = conn.user.trim();
     try {
-      setMsg("Listing projects…");
-      const listP = group
-        ? client.paged<ApiProject>(`/groups/${encodeURIComponent(group)}/projects`, {
-            include_subgroups: true,
-            simple: true,
-            archived: false,
-            last_activity_after: since,
-          })
-        : client.paged<ApiProject>("/projects", { membership: true, simple: true, archived: false, last_activity_after: since });
-      const [projects, ids] = await Promise.all([listP, fast ? activeProjectIds(since) : Promise.resolve(null)]);
-      const targets = ids ? projects.filter((p) => ids.has(p.id)) : projects;
+      setMsg("Reading your activity…");
+      const uid = await userId();
+      const after = new Date(Date.parse(since) - 864e5).toISOString().slice(0, 10);
+      const events = await client.paged<ApiEvent>(`/users/${uid}/events`, { after }, 3);
+      const { projects, titles } = activityFromEvents(events);
+      for (const [k, t] of Object.entries(titles)) cache.commits[k] ??= t;
+      const paths = (cache.paths ??= {});
+      // A known path outside the Group is skipped without asking; unknown ones are checked after the call.
+      const targets = projects.filter((id) => !paths[id] || inGroup(paths[id], group));
       const out: PipelineRow[] = [];
       let done = 0;
       let failed = 0;
-      await pool(targets, 12, async (p) => {
+      await pool(targets, CONCURRENCY, async (id) => {
+        if (client.exhausted()) return;
         try {
           const list = await client.paged<ApiPipeline>(
-            `/projects/${p.id}/pipelines`,
-            { username: conn.user.trim(), updated_after: since, order_by: "id", sort: "desc" },
-            5,
+            `/projects/${id}/pipelines`,
+            { username: user, updated_after: since, order_by: "id", sort: "desc" },
+            1,
           );
-          for (const x of list) out.push({ ...x, project: p.path_with_namespace });
+          for (const x of list) {
+            const path = projectPath(x.web_url);
+            if (path) paths[id] = path;
+            if (inGroup(path, group)) out.push({ ...x, project: path });
+          }
         } catch {
           failed++;
         }
         done++;
         if (alive.current) {
-          const m = `Scanning ${done}/${targets.length} projects… (${out.length} pipelines)`;
+          const m = `Checking ${done}/${targets.length} projects you worked in… (${out.length} pipelines)`;
           setMsg(m);
           onBusy(true, m);
         }
       });
-      cache.known = [...new Set([...cache.known, ...out.map((r) => r.project_id)])];
       const base =
-        `${out.length} pipelines from ${targets.length}/${projects.length} projects${ids ? "" : " (full scan)"} ` +
+        `${out.length} of your pipelines in ${targets.length} projects you worked in ` +
         `(${since.slice(0, 10)} → today)` +
         (failed ? `, ${failed} projects failed or not allowed` : "");
       if (!alive.current) return;
@@ -194,7 +190,10 @@ export function Pipelines({
       saveCache(cache);
       if (!alive.current) return;
       setRows([...out]);
-      setMsg(`${base}. Updated ${new Date().toLocaleTimeString()} (${((performance.now() - t0) / 1000).toFixed(1)}s)`);
+      const stopped = client.exhausted() ? ` Stopped at ${REQUEST_BUDGET} requests: some rows may be missing details.` : "";
+      setMsg(
+        `${base}. Updated ${new Date().toLocaleTimeString()} (${((performance.now() - t0) / 1000).toFixed(1)}s, ${client.used()} requests).${stopped}`,
+      );
     } catch (e) {
       if (alive.current) {
         setError((e as Error).message);
@@ -204,7 +203,7 @@ export function Pipelines({
       busy.current = false;
       onBusy(false, "");
     }
-  }, [activeProjectIds, cache, client, conn.days, conn.group, conn.user, enrich, onBusy, prefs.mode]);
+  }, [cache, client, conn.days, conn.group, conn.user, enrich, onBusy, userId]);
 
   useEffect(() => {
     if (runToken > 0) void run();
@@ -337,7 +336,7 @@ export function Pipelines({
           />
         ) : (
           <EmptyState icon={Workflow} title="No pipelines yet">
-            Press Load. Fast scan looks only at projects you've been active in; switch to Full scan to check every project.
+            Press Load (⌘R). Only your own pipelines, in the projects you worked in during the last Days.
           </EmptyState>
         )}
       </Panel>

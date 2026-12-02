@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GitMerge, PlugZap, RefreshCw, Settings2 } from "lucide-react";
 import type { ToolDef } from "../types";
 import { Button, EmptyState, Field, Panel, Segmented, Select, Spinner, TextInput, ToolBar, ToolPage, cx } from "../../lib/ui";
-import { createClient, isConfigured, normalizeBase, parseSettings, type GitLabSettings, type MrStateFilter, type Role, type ScanMode, type Tab, type TabWindow } from "./logic";
+import { createClient, isConfigured, normalizeBase, parseSettings, type GitLabSettings, type MrStateFilter, type Role, type Tab, type TabWindow } from "./logic";
 import { SETTINGS_KEY, browserFetch, loadCache } from "./parts";
 import { useToolActive } from "../../lib/toolActive";
 import { Pipelines } from "./Pipelines";
@@ -161,19 +161,7 @@ function GitLab() {
             <Field label="Days">
               <DaysInput key={s.tab} value={win.days} onChange={(days) => patchWin({ days })} />
             </Field>
-            {s.tab === "pipelines" ? (
-              <Field label="Scan">
-                <Select
-                  aria-label="Scan"
-                  value={s.pipelines.mode}
-                  onChange={(e) => patch({ pipelines: { ...s.pipelines, mode: e.target.value as ScanMode } })}
-                  className="w-56"
-                >
-                  <option value="fast">Fast — projects you were active in</option>
-                  <option value="full">Full — every project</option>
-                </Select>
-              </Field>
-            ) : (
+            {s.tab === "mrs" && (
               <>
                 <Field label="Role">
                   <Select

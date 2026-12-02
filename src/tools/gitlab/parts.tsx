@@ -27,6 +27,7 @@ export function loadCache(): Cache {
 export function saveCache(c: Cache) {
   c.commits = trimMap(c.commits);
   c.pipes = trimMap(c.pipes);
+  if (c.mrPipes) c.mrPipes = trimMap(c.mrPipes);
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(c));
   } catch {

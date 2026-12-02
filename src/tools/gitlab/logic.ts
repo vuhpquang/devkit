@@ -154,14 +154,41 @@ export function describeError(status: number | undefined, path: string): string 
   return `GitLab answered ${status} for ${path}. Check the GitLab URL and token.`;
 }
 
+/** Most requests one Load may send: past it the load stops and shows what it has (never floods the server). */
+export const REQUEST_BUDGET = 150;
+/** Requests in flight at once. */
+export const CONCURRENCY = 4;
+
+export class BudgetError extends GitLabError {
+  constructor(max: number) {
+    super(`Stopped at ${max} requests to spare the GitLab server. Shorten Days or set a Group, then Load again.`);
+  }
+}
+
 export interface Client {
   api: <T = unknown>(path: string, params?: Record<string, string | number | boolean>, method?: "GET" | "POST") => Promise<T>;
   paged: <T = unknown>(path: string, params?: Record<string, string | number | boolean>, maxPages?: number) => Promise<T[]>;
+  /** Starts counting a Load: from here on at most `max` requests, then every call throws BudgetError. */
+  startRun: (max?: number) => void;
+  /** Requests sent since startRun. */
+  used: () => number;
+  /** True once the budget stopped a call. */
+  exhausted: () => boolean;
 }
 
 export function createClient(cfg: { base: string; token: string }, fetcher: Fetcher): Client {
+  let n = 0;
+  let max = Infinity;
+  let hit = false;
   const api = async <T,>(path: string, params: Record<string, string | number | boolean> = {}, method: "GET" | "POST" = "GET"): Promise<T> => {
     const url = apiUrl(cfg.base, path, params);
+    if (method === "GET") {
+      if (n >= max) {
+        hit = true;
+        throw new BudgetError(max);
+      }
+      n++;
+    }
     let res;
     try {
       res = await fetcher(url, { method, headers: { "PRIVATE-TOKEN": cfg.token.trim() } });
@@ -180,7 +207,17 @@ export function createClient(cfg: { base: string; token: string }, fetcher: Fetc
     }
     return out;
   };
-  return { api, paged };
+  return {
+    api,
+    paged,
+    startRun: (m = REQUEST_BUDGET) => {
+      n = 0;
+      max = m;
+      hit = false;
+    },
+    used: () => n,
+    exhausted: () => hit,
+  };
 }
 
 /** Runs `fn` over `items` with at most `n` calls in flight. */
@@ -292,6 +329,41 @@ export function pipelineEnd(r: PipelineRow): string | null {
   return r.finished_at || (TERMINAL.has(r.status) ? r.updated_at : null) || null;
 }
 
+/** What one user event tells about a project: its id, and for a push the head commit and its title. */
+export interface ApiEvent {
+  project_id?: number;
+  push_data?: { commit_to?: string | null; commit_title?: string | null } | null;
+}
+
+/** Projects the user acted in (pushes, MRs, comments…), newest first, and commit titles learned from pushes. */
+export function activityFromEvents(events: ApiEvent[]): { projects: number[]; titles: Record<string, string> } {
+  const projects: number[] = [];
+  const titles: Record<string, string> = {};
+  for (const e of events) {
+    if (typeof e.project_id !== "number") continue;
+    if (!projects.includes(e.project_id)) projects.push(e.project_id);
+    const sha = e.push_data?.commit_to;
+    const title = e.push_data?.commit_title;
+    if (sha && title) titles[`${e.project_id}:${sha}`] = title;
+  }
+  return { projects, titles };
+}
+
+/** "https://host/group/sub/proj/-/pipelines/9" → "group/sub/proj". */
+export function projectPath(webUrl: string): string {
+  try {
+    return new URL(projectUrl(webUrl)).pathname.replace(/^\/+/, "");
+  } catch {
+    return "";
+  }
+}
+
+/** In the group (or a subgroup of it)? An empty group matches everything. */
+export function inGroup(path: string, group: string): boolean {
+  const g = group.trim().replace(/^\/+|\/+$/g, "");
+  return !g || path === g || path.startsWith(g + "/");
+}
+
 /* ------------------------------------------------------- Merge requests */
 
 export interface MrRow {
@@ -314,6 +386,8 @@ export interface MrRow {
   merge_status: string;
   user_notes_count: number;
   has_conflicts: boolean;
+  /** Head commit: the head pipeline of a finished run is cached by it. */
+  sha?: string;
   pipeline?: { status: string; web_url: string } | null;
 }
 
@@ -339,6 +413,7 @@ interface ApiMr {
   merge_status?: string;
   user_notes_count?: number;
   has_conflicts?: boolean;
+  sha?: string;
 }
 
 export function toMrRow(m: ApiMr): MrRow {
@@ -362,6 +437,7 @@ export function toMrRow(m: ApiMr): MrRow {
     merge_status: m.detailed_merge_status || m.merge_status || "",
     user_notes_count: m.user_notes_count ?? 0,
     has_conflicts: !!m.has_conflicts,
+    sha: m.sha,
   };
 }
 
@@ -465,8 +541,12 @@ export interface Cache {
   commits: Record<string, string>;
   /** "projectId:pipelineId" → timing of a finished pipeline (it can't change any more) */
   pipes: Record<string, { duration?: number | null; started_at?: string | null; finished_at?: string | null }>;
-  /** Projects where the user has had pipelines: always scanned in fast mode. */
+  /** Projects where the user has had pipelines (kept for old caches; no longer scanned). */
   known: number[];
+  /** project id → "group/sub/project", learned from pipeline URLs (filters by Group without asking GitLab). */
+  paths?: Record<string, string>;
+  /** "projectId:iid:sha" → a finished head pipeline of an MR (can't change for that commit). */
+  mrPipes?: Record<string, { status: string; web_url: string }>;
   uid?: { name: string; id: number };
   pipelineRows?: { at: number; rows: PipelineRow[] };
   mrRows?: { at: number; rows: MrRow[] };
@@ -484,6 +564,8 @@ export function parseCache(raw: string | null): Cache {
       pipes: v.pipes && typeof v.pipes === "object" ? v.pipes : {},
       known: Array.isArray(v.known) ? v.known.filter((x) => typeof x === "number") : [],
       uid: v.uid,
+      paths: v.paths && typeof v.paths === "object" ? v.paths : {},
+      mrPipes: v.mrPipes && typeof v.mrPipes === "object" ? v.mrPipes : {},
       pipelineRows: v.pipelineRows,
       mrRows: v.mrRows,
     };

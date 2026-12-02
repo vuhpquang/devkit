@@ -282,6 +282,7 @@ describe("merge requests", () => {
 describe("cache", () => {
   it("survives garbage and trims old entries", () => {
     expect(parseCache("{bad")).toEqual({ commits: {}, pipes: {}, known: [] });
+    expect(parseCache("{}")).toMatchObject({ paths: {}, mrPipes: {} });
     expect(parseCache(JSON.stringify({ known: [1, "x", 2] })).known).toEqual([1, 2]);
     const m = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`k${i}`, i]));
     expect(Object.keys(trimMap(m, 3))).toEqual(["k2", "k3", "k4"]);

@@ -20,10 +20,9 @@ describe("GitLab tool", () => {
   it("switches between pipelines and merge requests", async () => {
     const C = tool.component;
     render(<C />);
-    expect(screen.getByLabelText("Scan")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Role")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "Merge requests" }));
     expect(screen.getByLabelText("Role")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Scan")).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem("devkit.gitlab")!).tab).toBe("mrs");
   });
 

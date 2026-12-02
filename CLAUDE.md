@@ -56,7 +56,7 @@ browser, so `npm run dev` shows an explanation instead of crashing).
 - Keep-alive: the shell keeps the last `KEEP_ALIVE` (6) opened tools mounted, the others `hidden` + `inert`, so
   input survives switching (`useKeepAlive` in `App.tsx`). A hidden tool must not react to window-wide events or keep
   polling: gate paste listeners, Tauri `onDragDropEvent` and auto-refresh intervals on `useToolActive()`
-  (`src/lib/toolActive.ts`); Image Converter/Resize, PNG Tint, SVG ↔ React and Port Inspector do. GitLab never loads by itself (no auto refresh, no load on open): only Load / Reload / ⌘R (handled by the tool while active, listed in `SHORTCUT_GROUPS`).
+  (`src/lib/toolActive.ts`); Image Converter/Resize, PNG Tint, SVG ↔ React and Port Inspector do. GitLab never loads by itself (no auto refresh, no load on open): only Load / Reload / ⌘R (handled by the tool while active, listed in `SHORTCUT_GROUPS`). It fetches only the user's own work: Pipelines = projects from `/users/:id/events` → that user's pipelines there (no project listing, no full scan); MRs = 3 role lists + head pipeline per open MR, cached by head sha once finished. Every Load is capped at `REQUEST_BUDGET` (150) GET requests, `CONCURRENCY` 4, and the status line shows the count.
 - Clipboard suggestions: when ⌘K opens (setting General → Clipboard, on by default) it reads the clipboard
   (`src/lib/clipboard.ts`: tauri-plugin-clipboard-manager in the app — WKWebView's `navigator.clipboard` would show a
   Paste prompt — `navigator.clipboard` in a browser) and `detectClipboard` (`src/app/clipboard.ts`, pure) lists the

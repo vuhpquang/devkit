@@ -14,6 +14,9 @@ import {
   nextSort,
   pool,
   projectUrl,
+  CONCURRENCY,
+  REQUEST_BUDGET,
+  TERMINAL,
   rolesFor,
   sinceIso,
   sortRows,
@@ -56,6 +59,7 @@ export function MergeRequests({
   const run = useCallback(async () => {
     if (busy.current || !conn.user.trim()) return;
     busy.current = true;
+    client.startRun();
     onBusy(true, "Fetching merge requests…");
     setError(null);
     const t0 = performance.now();
@@ -66,7 +70,7 @@ export function MergeRequests({
       setMsg("Fetching merge requests…");
       const path = group ? `/groups/${encodeURIComponent(group)}/merge_requests` : "/merge_requests";
       const q = mrQuery(prefs.mstate, since);
-      const lists = await Promise.all(rolesFor(prefs.role).map((role) => client.paged(path, { ...q, [`${role}_username`]: user }, 20)));
+      const lists = await Promise.all(rolesFor(prefs.role).map((role) => client.paged(path, { ...q, [`${role}_username`]: user }, 3)));
       const list = mergeMrLists(lists as Parameters<typeof mergeMrLists>[0], prefs.mstate);
       const base =
         `${list.length} merge requests (${prefs.role === "all" ? "all roles" : prefs.role}: ${user}, ` +
@@ -74,15 +78,23 @@ export function MergeRequests({
       if (!alive.current) return;
       setRows(list);
       setMsg(`${base} — fetching pipelines…`);
-      // The list API has no head pipeline: ask for each open MR.
+      // The list API has no head pipeline: ask for each open MR, unless its head commit's pipeline already finished
+      // (cached by commit, so an MR nobody pushed to costs nothing on the next Load).
       const open = list.filter((r) => r.state === "opened");
+      const mrPipes = (cache.mrPipes ??= {});
       let done = 0;
-      await pool(open, 12, async (r) => {
-        try {
-          const m = await client.api<{ head_pipeline?: { status: string; web_url: string } | null }>(`/projects/${r.project_id}/merge_requests/${r.iid}`);
-          r.pipeline = m.head_pipeline ? { status: m.head_pipeline.status, web_url: m.head_pipeline.web_url } : null;
-        } catch {
-          /* leave it blank */
+      await pool(open, CONCURRENCY, async (r) => {
+        const key = `${r.project_id}:${r.iid}:${r.sha ?? ""}`;
+        if (r.sha && mrPipes[key]) {
+          r.pipeline = mrPipes[key];
+        } else if (!client.exhausted()) {
+          try {
+            const m = await client.api<{ head_pipeline?: { status: string; web_url: string } | null }>(`/projects/${r.project_id}/merge_requests/${r.iid}`);
+            r.pipeline = m.head_pipeline ? { status: m.head_pipeline.status, web_url: m.head_pipeline.web_url } : null;
+            if (r.sha && r.pipeline && TERMINAL.has(r.pipeline.status)) mrPipes[key] = r.pipeline;
+          } catch {
+            /* leave it blank */
+          }
         }
         if (++done % 10 === 0 && alive.current) setMsg(`${base} — pipelines ${done}/${open.length}…`);
       });
@@ -90,7 +102,8 @@ export function MergeRequests({
       saveCache(cache);
       if (!alive.current) return;
       setRows([...list]);
-      setMsg(`${base}. Updated ${new Date().toLocaleTimeString()} (${((performance.now() - t0) / 1000).toFixed(1)}s)`);
+      const stopped = client.exhausted() ? ` Stopped at ${REQUEST_BUDGET} requests: some pipelines are missing.` : "";
+      setMsg(`${base}. Updated ${new Date().toLocaleTimeString()} (${((performance.now() - t0) / 1000).toFixed(1)}s, ${client.used()} requests).${stopped}`);
     } catch (e) {
       if (alive.current) {
         setError((e as Error).message);
