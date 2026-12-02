@@ -104,7 +104,7 @@ export function MergeRequests({
 
   useEffect(() => {
     if (runToken > 0) void run();
-    // Runs only when the parent asks (Load, auto refresh, role/state change, first open with a token).
+    // Runs only when the parent asks (Load / Reload, role/state change).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runToken]);
 

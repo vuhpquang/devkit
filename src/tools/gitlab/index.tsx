@@ -6,7 +6,6 @@ import { createClient, isConfigured, normalizeBase, parseSettings, type GitLabSe
 import { SETTINGS_KEY, browserFetch, loadCache } from "./parts";
 import { Pipelines } from "./Pipelines";
 import { MergeRequests } from "./MergeRequests";
-import { useToolActive } from "../../lib/toolActive";
 
 function useGitLabSettings() {
   const [s, setS] = useState<GitLabSettings>(() => {
@@ -74,29 +73,11 @@ function GitLab() {
     setProgress(summary);
   }, []);
 
-  // Like the original pages: opening a tab with a token loads it straight away.
-  const firstOpen = useRef<Record<Tab, boolean>>({ pipelines: false, mrs: false });
-  useEffect(() => {
-    if (configured && !firstOpen.current[s.tab]) {
-      firstOpen.current[s.tab] = true;
-      load(s.tab);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.tab]);
-
-  // Days and Auto refresh belong to the open tab.
+  // Days belongs to the open tab. Nothing loads by itself: only Load / Reload (and Role / State) fetch.
   const win = s.tab === "pipelines" ? s.pipelines : s.mrs;
   const patchWin = (p: Partial<TabWindow>) =>
     setS((prev) => (prev.tab === "pipelines" ? { ...prev, pipelines: { ...prev.pipelines, ...p } } : { ...prev, mrs: { ...prev.mrs, ...p } }));
 
-  // Auto refresh the open tab at its own rate.
-  // Only while the tool is on screen (hidden tools stay mounted, see lib/toolActive).
-  const active = useToolActive();
-  useEffect(() => {
-    if (!win.auto || !configured || !active) return;
-    const id = setInterval(() => load(s.tab), win.auto * 1000);
-    return () => clearInterval(id);
-  }, [win.auto, s.tab, configured, active, load]);
   const baseInvalid = s.base.trim() !== "" && !normalizeBase(s.base);
 
   return (
@@ -212,14 +193,6 @@ function GitLab() {
                 </Field>
               </>
             )}
-            <Field label="Auto refresh">
-              <Select aria-label="Auto refresh" value={win.auto} onChange={(e) => patchWin({ auto: Number(e.target.value) })} className="w-28">
-                <option value={0}>Off</option>
-                <option value={60}>1 minute</option>
-                <option value={180}>3 minutes</option>
-                <option value={300}>5 minutes</option>
-              </Select>
-            </Field>
             <Button type="submit" variant="primary" disabled={!configured || busy} kbd={busy ? undefined : "↵"}>
               {busy && <Spinner />}
               {busy ? "Loading…" : "Load"}

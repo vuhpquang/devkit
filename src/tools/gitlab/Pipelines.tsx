@@ -208,7 +208,7 @@ export function Pipelines({
 
   useEffect(() => {
     if (runToken > 0) void run();
-    // Runs only when the parent asks (Load, auto refresh, first open with a token).
+    // Runs only when the parent asks (Load / Reload).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runToken]);
 

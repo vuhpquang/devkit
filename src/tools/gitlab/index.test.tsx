@@ -27,20 +27,18 @@ describe("GitLab tool", () => {
     expect(JSON.parse(localStorage.getItem("devkit.gitlab")!).tab).toBe("mrs");
   });
 
-  it("keeps Days and Auto refresh separate for each tab", async () => {
+  it("keeps Days separate for each tab", async () => {
     const C = tool.component;
     render(<C />);
     const days = () => screen.getByRole("spinbutton", { name: "Days" });
     fireEvent.change(days(), { target: { value: "7" } });
-    await userEvent.selectOptions(screen.getByLabelText("Auto refresh"), "60");
     await userEvent.click(screen.getByRole("radio", { name: "Merge requests" }));
     expect(days()).toHaveValue(30);
-    expect(screen.getByLabelText("Auto refresh")).toHaveValue("0");
     await userEvent.click(screen.getByRole("radio", { name: "Pipelines" }));
     expect(days()).toHaveValue(7);
-    expect(screen.getByLabelText("Auto refresh")).toHaveValue("60");
     const saved = JSON.parse(localStorage.getItem("devkit.gitlab")!);
-    expect([saved.pipelines.days, saved.pipelines.auto, saved.mrs.days, saved.mrs.auto]).toEqual([7, 60, 30, 0]);
+    expect([saved.pipelines.days, saved.mrs.days]).toEqual([7, 30]);
+    expect(screen.queryByLabelText("Auto refresh")).not.toBeInTheDocument();
   });
 
   it("lets the Days field be cleared and retyped", async () => {
