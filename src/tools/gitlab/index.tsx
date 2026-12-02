@@ -4,6 +4,7 @@ import type { ToolDef } from "../types";
 import { Button, EmptyState, Field, Panel, Segmented, Select, Spinner, TextInput, ToolBar, ToolPage, cx } from "../../lib/ui";
 import { createClient, isConfigured, normalizeBase, parseSettings, type GitLabSettings, type MrStateFilter, type Role, type ScanMode, type Tab, type TabWindow } from "./logic";
 import { SETTINGS_KEY, browserFetch, loadCache } from "./parts";
+import { useToolActive } from "../../lib/toolActive";
 import { Pipelines } from "./Pipelines";
 import { MergeRequests } from "./MergeRequests";
 
@@ -57,6 +58,10 @@ function DaysInput({ value, onChange }: { value: number; onChange: (days: number
   );
 }
 
+/** ⌘R (by physical key, so any layout works). */
+export const isReloadKey = (e: Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">) =>
+  e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyR";
+
 function GitLab() {
   const [s, setS] = useGitLabSettings();
   const patch = useCallback((p: Partial<GitLabSettings>) => setS((prev) => ({ ...prev, ...p })), [setS]);
@@ -78,6 +83,18 @@ function GitLab() {
   const patchWin = (p: Partial<TabWindow>) =>
     setS((prev) => (prev.tab === "pipelines" ? { ...prev, pipelines: { ...prev.pipelines, ...p } } : { ...prev, mrs: { ...prev.mrs, ...p } }));
 
+  // ⌘R reloads the open tab by hand (only while GitLab is on screen; hidden tools stay mounted).
+  const active = useToolActive();
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!isReloadKey(e)) return;
+      e.preventDefault(); // never let the webview reload the page
+      if (configured && !busy) load(s.tab);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [active, configured, busy, load, s.tab]);
   const baseInvalid = s.base.trim() !== "" && !normalizeBase(s.base);
 
   return (
@@ -90,7 +107,7 @@ function GitLab() {
                 <Spinner /> {progress}
               </span>
             )}
-            <Button size="sm" variant="ghost" icon={RefreshCw} label="Reload" disabled={!configured || busy} onClick={() => load(s.tab)} />
+            <Button size="sm" variant="ghost" icon={RefreshCw} label="Reload (⌘R)" disabled={!configured || busy} onClick={() => load(s.tab)} />
             <Button
               size="sm"
               variant="ghost"

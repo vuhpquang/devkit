@@ -35,6 +35,10 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
+    title: "GitLab",
+    items: [{ keys: [["⌘", "R"]], label: "Reload the open tab" }],
+  },
+  {
     title: "Editors",
     items: [
       { keys: [["Tab"], ["⇧", "Tab"]], label: "Indent / outdent" },

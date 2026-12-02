@@ -114,6 +114,19 @@ describe("GitLab tool", () => {
     expect(calls.every((c) => new URL(c).pathname === "/api/v4/merge_requests/")).toBe(true);
   });
 
+  it("reloads with ⌘R", async () => {
+    const fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }));
+    vi.stubGlobal("fetch", fetch);
+    localStorage.setItem("devkit.gitlab", JSON.stringify({ base: BASE, token: "t", user: "dev", tab: "mrs" }));
+    const C = tool.component;
+    render(<C />);
+    expect(fetch).not.toHaveBeenCalled();
+    const e = new KeyboardEvent("keydown", { code: "KeyR", key: "r", metaKey: true, bubbles: true, cancelable: true });
+    window.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+  });
+
   it("explains a rejected token", async () => {
     vi.stubGlobal(
       "fetch",
