@@ -132,7 +132,7 @@ export function apiUrl(base: string, path: string, params: Record<string, string
 
 export type Fetcher = (
   url: string,
-  init: { method: string; headers: Record<string, string> },
+  init: { method: string; headers: Record<string, string>; body?: string },
 ) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
 
 export class GitLabError extends Error {
@@ -166,8 +166,12 @@ export class BudgetError extends GitLabError {
 }
 
 export interface Client {
+  /** The GitLab URL as typed (GraphQL answers carry paths, not full URLs). */
+  base: string;
   api: <T = unknown>(path: string, params?: Record<string, string | number | boolean>, method?: "GET" | "POST") => Promise<T>;
   paged: <T = unknown>(path: string, params?: Record<string, string | number | boolean>, maxPages?: number) => Promise<T[]>;
+  /** One GraphQL query (POST /api/graphql). Throws when GitLab answers with errors and no data. */
+  graphql: <T = unknown>(query: string, variables?: Record<string, unknown>) => Promise<T>;
   /** Starts counting a Load: from here on at most `max` requests, then every call throws BudgetError. */
   startRun: (max?: number) => void;
   /** Requests sent since startRun. */
@@ -198,6 +202,29 @@ export function createClient(cfg: { base: string; token: string }, fetcher: Fetc
     if (!res.ok) throw new GitLabError(describeError(res.status, path), res.status);
     return (await res.json()) as T;
   };
+  const graphql = async <T,>(query: string, variables: Record<string, unknown> = {}): Promise<T> => {
+    const b = normalizeBase(cfg.base);
+    if (!b) throw new Error("Enter your GitLab URL, e.g. https://gitlab.example.com (https only)");
+    if (n >= max) {
+      hit = true;
+      throw new BudgetError(max);
+    }
+    n++;
+    let res;
+    try {
+      res = await fetcher(b + "/api/graphql", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${cfg.token.trim()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ query, variables }),
+      });
+    } catch {
+      throw new GitLabError(describeError(undefined, "/api/graphql"));
+    }
+    if (!res.ok) throw new GitLabError(describeError(res.status, "/api/graphql"), res.status);
+    const out = (await res.json()) as { data?: T | null; errors?: { message?: string }[] };
+    if (!out.data) throw new GitLabError(`GraphQL: ${out.errors?.map((e) => e.message).join("; ") || "no data"}`);
+    return out.data;
+  };
   const paged = async <T,>(path: string, params: Record<string, string | number | boolean> = {}, maxPages = 20): Promise<T[]> => {
     const out: T[] = [];
     for (let page = 1; page <= maxPages; page++) {
@@ -208,8 +235,10 @@ export function createClient(cfg: { base: string; token: string }, fetcher: Fetc
     return out;
   };
   return {
+    base: cfg.base,
     api,
     paged,
+    graphql,
     startRun: (m = REQUEST_BUDGET) => {
       n = 0;
       max = m;
@@ -580,5 +609,170 @@ export function trimMap<V>(m: Record<string, V>, max = CACHE_MAX): Record<string
   if (keys.length <= max) return m;
   const out: Record<string, V> = {};
   for (const k of keys.slice(keys.length - max)) out[k] = m[k];
+  return out;
+}
+
+/* ---------------------------------------------------------------- GraphQL */
+/*
+ * GraphQL gets the user's own MRs (all roles, with head pipelines) in one request, and the pipelines of up to
+ * GQL_PROJECTS projects with commit titles and timings in one more. Any failure falls back to REST.
+ */
+
+export const GQL_PROJECTS = 20;
+
+/** Set false (for this run of the app) once GitLab refuses a GraphQL query, so REST is used without trying again. */
+export const gqlState = { mrs: true, pipelines: true };
+
+/** "gid://gitlab/Ci::Pipeline/123" → 123 (NaN when it isn't a gid). */
+export function gidNumber(gid: string | null | undefined): number {
+  const m = /\/(\d+)$/.exec(gid || "");
+  return m ? Number(m[1]) : NaN;
+}
+
+const lower = (x: string | null | undefined) => (x || "").toLowerCase();
+
+const GQL_ROLE_FIELD: Record<Exclude<Role, "all">, string> = {
+  author: "authoredMergeRequests",
+  assignee: "assignedMergeRequests",
+  reviewer: "reviewRequestedMergeRequests",
+};
+
+/** One query for every asked role; each role is its own aliased connection. */
+export function mrGqlQuery(role: Role): string {
+  const fields = rolesFor(role)
+    .map((r) => `${r}: ${GQL_ROLE_FIELD[r]}(updatedAfter: $after, state: $state, sort: UPDATED_DESC, first: 100) { nodes { ...mr } }`)
+    .join("\n    ");
+  return `query($after: Time, $state: MergeRequestState) {
+  currentUser {
+    ${fields}
+  }
+}
+fragment mr on MergeRequest {
+  id iid title state draft webUrl sourceBranch targetBranch createdAt updatedAt mergedAt closedAt
+  author { username } reviewers { nodes { username } }
+  detailedMergeStatus userNotesCount conflicts diffHeadSha
+  project { id fullPath }
+  headPipeline { status path }
+}`;
+}
+
+/** Variables for mrGqlQuery: Conflict = opened + client filter, All = no state. */
+export function mrGqlVars(mstate: MrStateFilter, since: string): Record<string, unknown> {
+  return { after: since, state: mstate === "all" ? null : mstate === "conflict" ? "opened" : mstate };
+}
+
+export interface GqlMr {
+  id: string;
+  iid: string;
+  title: string;
+  state: string;
+  draft?: boolean;
+  webUrl: string;
+  sourceBranch: string;
+  targetBranch: string;
+  createdAt: string;
+  updatedAt: string;
+  mergedAt?: string | null;
+  closedAt?: string | null;
+  author?: { username?: string } | null;
+  reviewers?: { nodes?: { username: string }[] } | null;
+  detailedMergeStatus?: string | null;
+  userNotesCount?: number | null;
+  conflicts?: boolean | null;
+  diffHeadSha?: string | null;
+  project?: { id: string; fullPath: string } | null;
+  headPipeline?: { status: string; path?: string | null } | null;
+}
+
+/** Rows from the GraphQL answer: merged by id across roles, Conflict filtered, newest first, pipeline included. */
+export function mrRowsFromGql(
+  data: { currentUser?: Record<string, { nodes?: GqlMr[] } | null> | null },
+  mstate: MrStateFilter,
+  base: string,
+): MrRow[] {
+  const byId = new Map<string, GqlMr>();
+  for (const conn of Object.values(data.currentUser ?? {})) for (const m of conn?.nodes ?? []) byId.set(m.id, m);
+  const origin = normalizeBase(base) ?? "";
+  return [...byId.values()]
+    .filter((m) => mstate !== "conflict" || m.conflicts)
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))
+    .map((m) => ({
+      id: gidNumber(m.id),
+      iid: Number(m.iid),
+      project_id: gidNumber(m.project?.id),
+      title: m.title,
+      state: m.state,
+      draft: !!m.draft,
+      web_url: m.webUrl,
+      project: m.project?.fullPath ?? "",
+      source_branch: m.sourceBranch,
+      target_branch: m.targetBranch,
+      created_at: m.createdAt,
+      updated_at: m.updatedAt,
+      merged_at: m.mergedAt ?? null,
+      closed_at: m.closedAt ?? null,
+      author: m.author?.username ?? "",
+      reviewers: (m.reviewers?.nodes ?? []).map((u) => u.username),
+      merge_status: lower(m.detailedMergeStatus),
+      user_notes_count: m.userNotesCount ?? 0,
+      has_conflicts: !!m.conflicts,
+      sha: m.diffHeadSha ?? undefined,
+      pipeline: m.headPipeline ? { status: lower(m.headPipeline.status), web_url: origin + (m.headPipeline.path ?? "") } : null,
+    }));
+}
+
+/** The user's pipelines in a batch of projects (by numeric id), with commit titles and timings. */
+export const PIPELINES_GQL = `query($ids: [ID!], $user: String, $after: Time) {
+  projects(ids: $ids, first: ${GQL_PROJECTS}) {
+    nodes {
+      id fullPath
+      pipelines(username: $user, updatedAfter: $after, first: 50) {
+        nodes { id status ref sha path createdAt updatedAt startedAt finishedAt duration commit { title } }
+      }
+    }
+  }
+}`;
+
+export const projectGid = (id: number) => `gid://gitlab/Project/${id}`;
+
+export interface GqlPipeline {
+  id: string;
+  status: string;
+  ref?: string | null;
+  sha?: string | null;
+  path?: string | null;
+  createdAt: string;
+  updatedAt?: string | null;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  duration?: number | null;
+  commit?: { title?: string | null } | null;
+}
+
+export function pipelineRowsFromGql(
+  data: { projects?: { nodes?: { id: string; fullPath: string; pipelines?: { nodes?: GqlPipeline[] } | null }[] } | null },
+  base: string,
+): PipelineRow[] {
+  const origin = normalizeBase(base) ?? "";
+  const out: PipelineRow[] = [];
+  for (const p of data.projects?.nodes ?? []) {
+    for (const x of p.pipelines?.nodes ?? []) {
+      out.push({
+        id: gidNumber(x.id),
+        project_id: gidNumber(p.id),
+        project: p.fullPath,
+        status: lower(x.status),
+        ref: x.ref ?? "",
+        sha: x.sha ?? "",
+        web_url: origin + (x.path ?? ""),
+        created_at: x.createdAt,
+        updated_at: x.updatedAt ?? undefined,
+        started_at: x.startedAt ?? null,
+        finished_at: x.finishedAt ?? null,
+        duration: x.duration ?? null,
+        commit: x.commit?.title ?? "",
+      });
+    }
+  }
   return out;
 }

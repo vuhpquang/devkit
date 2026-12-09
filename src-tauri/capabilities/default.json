@@ -43,6 +43,12 @@
           "url": "http://localhost:*/api/v4/*"
         },
         {
+          "url": "https://*/api/graphql"
+        },
+        {
+          "url": "http://localhost:*/api/graphql"
+        },
+        {
           "url": "https://speed.cloudflare.com/*"
         }
       ]

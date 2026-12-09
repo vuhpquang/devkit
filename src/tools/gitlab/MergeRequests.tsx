@@ -17,6 +17,12 @@ import {
   CONCURRENCY,
   REQUEST_BUDGET,
   TERMINAL,
+  BudgetError,
+  gqlState,
+  inGroup,
+  mrGqlQuery,
+  mrGqlVars,
+  mrRowsFromGql,
   rolesFor,
   sinceIso,
   sortRows,
@@ -68,10 +74,25 @@ export function MergeRequests({
     const group = conn.group.trim();
     try {
       setMsg("Fetching merge requests…");
-      const path = group ? `/groups/${encodeURIComponent(group)}/merge_requests` : "/merge_requests";
-      const q = mrQuery(prefs.mstate, since);
-      const lists = await Promise.all(rolesFor(prefs.role).map((role) => client.paged(path, { ...q, [`${role}_username`]: user }, 3)));
-      const list = mergeMrLists(lists as Parameters<typeof mergeMrLists>[0], prefs.mstate);
+      // GraphQL: every role and each MR's head pipeline in one request. REST (3 lists + 1 per open MR) if refused.
+      let list: MrRow[] | null = null;
+      let viaGql = false;
+      if (gqlState.mrs) {
+        try {
+          const data = await client.graphql<Parameters<typeof mrRowsFromGql>[0]>(mrGqlQuery(prefs.role), mrGqlVars(prefs.mstate, since));
+          list = mrRowsFromGql(data, prefs.mstate, client.base).filter((r) => inGroup(r.project, group));
+          viaGql = true;
+        } catch (e) {
+          if (e instanceof BudgetError) throw e;
+          gqlState.mrs = false;
+        }
+      }
+      if (!list) {
+        const path = group ? `/groups/${encodeURIComponent(group)}/merge_requests` : "/merge_requests";
+        const q = mrQuery(prefs.mstate, since);
+        const lists = await Promise.all(rolesFor(prefs.role).map((role) => client.paged(path, { ...q, [`${role}_username`]: user }, 3)));
+        list = mergeMrLists(lists as Parameters<typeof mergeMrLists>[0], prefs.mstate);
+      }
       const base =
         `${list.length} merge requests (${prefs.role === "all" ? "all roles" : prefs.role}: ${user}, ` +
         `${since.slice(0, 10)} → today${group ? `, group ${group}` : ""})`;
@@ -80,7 +101,7 @@ export function MergeRequests({
       setMsg(`${base} — fetching pipelines…`);
       // The list API has no head pipeline: ask for each open MR, unless its head commit's pipeline already finished
       // (cached by commit, so an MR nobody pushed to costs nothing on the next Load).
-      const open = list.filter((r) => r.state === "opened");
+      const open = list.filter((r) => r.state === "opened" && r.pipeline === undefined);
       const mrPipes = (cache.mrPipes ??= {});
       let done = 0;
       await pool(open, CONCURRENCY, async (r) => {
@@ -103,7 +124,7 @@ export function MergeRequests({
       if (!alive.current) return;
       setRows([...list]);
       const stopped = client.exhausted() ? ` Stopped at ${REQUEST_BUDGET} requests: some pipelines are missing.` : "";
-      setMsg(`${base}. Updated ${new Date().toLocaleTimeString()} (${((performance.now() - t0) / 1000).toFixed(1)}s, ${client.used()} requests).${stopped}`);
+      setMsg(`${base}. Updated ${new Date().toLocaleTimeString()} (${((performance.now() - t0) / 1000).toFixed(1)}s, ${client.used()} requests${viaGql ? ", GraphQL" : ", REST"}).${stopped}`);
     } catch (e) {
       if (alive.current) {
         setError((e as Error).message);

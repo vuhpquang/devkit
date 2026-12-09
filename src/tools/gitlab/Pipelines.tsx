@@ -18,6 +18,12 @@ import {
   inGroup,
   CONCURRENCY,
   REQUEST_BUDGET,
+  BudgetError,
+  GQL_PROJECTS,
+  PIPELINES_GQL,
+  gqlState,
+  pipelineRowsFromGql,
+  projectGid,
   type ApiEvent,
   refUrl,
   sinceIso,
@@ -155,44 +161,67 @@ export function Pipelines({
       const out: PipelineRow[] = [];
       let done = 0;
       let failed = 0;
-      await pool(targets, CONCURRENCY, async (id) => {
-        if (client.exhausted()) return;
+      // GraphQL: GQL_PROJECTS projects per request, commit titles and timings included (no per-pipeline calls).
+      let viaGql = false;
+      if (gqlState.pipelines && targets.length) {
         try {
-          const list = await client.paged<ApiPipeline>(
-            `/projects/${id}/pipelines`,
-            { username: user, updated_after: since, order_by: "id", sort: "desc" },
-            1,
-          );
-          for (const x of list) {
-            const path = projectPath(x.web_url);
-            if (path) paths[id] = path;
-            if (inGroup(path, group)) out.push({ ...x, project: path });
+          for (let i = 0; i < targets.length; i += GQL_PROJECTS) {
+            const ids = targets.slice(i, i + GQL_PROJECTS).map(projectGid);
+            const data = await client.graphql<Parameters<typeof pipelineRowsFromGql>[0]>(PIPELINES_GQL, { ids, user, after: since });
+            for (const r of pipelineRowsFromGql(data, client.base)) {
+              paths[r.project_id] = r.project;
+              if (inGroup(r.project, group)) out.push(r);
+            }
           }
-        } catch {
-          failed++;
+          viaGql = true;
+        } catch (e) {
+          if (e instanceof BudgetError) throw e;
+          gqlState.pipelines = false;
+          out.length = 0;
         }
-        done++;
-        if (alive.current) {
-          const m = `Checking ${done}/${targets.length} projects you worked in… (${out.length} pipelines)`;
-          setMsg(m);
-          onBusy(true, m);
-        }
-      });
+      }
+      if (!viaGql) {
+        await pool(targets, CONCURRENCY, async (id) => {
+          if (client.exhausted()) return;
+          try {
+            const list = await client.paged<ApiPipeline>(
+              `/projects/${id}/pipelines`,
+              { username: user, updated_after: since, order_by: "id", sort: "desc" },
+              1,
+            );
+            for (const x of list) {
+              const path = projectPath(x.web_url);
+              if (path) paths[id] = path;
+              if (inGroup(path, group)) out.push({ ...x, project: path });
+            }
+          } catch {
+            failed++;
+          }
+          done++;
+          if (alive.current) {
+            const m = `Checking ${done}/${targets.length} projects you worked in… (${out.length} pipelines)`;
+            setMsg(m);
+            onBusy(true, m);
+          }
+        });
+      }
       const base =
         `${out.length} of your pipelines in ${targets.length} projects you worked in ` +
         `(${since.slice(0, 10)} → today)` +
         (failed ? `, ${failed} projects failed or not allowed` : "");
       if (!alive.current) return;
       setRows([...out]);
-      setMsg(`${base} — fetching commits and durations…`);
-      await enrich(out, base);
+      if (!viaGql) {
+        setMsg(`${base} — fetching commits and durations…`);
+        await enrich(out, base);
+      }
       cache.pipelineRows = { at: Date.now(), rows: out };
       saveCache(cache);
       if (!alive.current) return;
       setRows([...out]);
       const stopped = client.exhausted() ? ` Stopped at ${REQUEST_BUDGET} requests: some rows may be missing details.` : "";
       setMsg(
-        `${base}. Updated ${new Date().toLocaleTimeString()} (${((performance.now() - t0) / 1000).toFixed(1)}s, ${client.used()} requests).${stopped}`,
+        `${base}. Updated ${new Date().toLocaleTimeString()} (${((performance.now() - t0) / 1000).toFixed(1)}s, ${client.used()} requests${viaGql ? ", GraphQL" : ", REST"}).${stopped}`,
       );
     } catch (e) {
       if (alive.current) {
