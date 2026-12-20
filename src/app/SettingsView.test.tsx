@@ -51,6 +51,23 @@ describe("Settings", () => {
     expect(Object.keys(localStorage).filter((k) => k.startsWith("devkit.input."))).toEqual([]);
   });
 
+  it("Updates has the Privacy switch: usage sharing on by default, saved off, kept by Reset", async () => {
+    const { unmount } = render(<Harness initial="updates" />);
+    const share = screen.getByRole("switch", { name: "Share anonymous usage data" });
+    expect(share).toHaveAttribute("aria-checked", "true");
+    expect(
+      screen.getByText(
+        "Sends app launches, updates and the tools you open to pulse.vuhpquang.com. Nothing you type or paste, and no IP address is stored.",
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(share);
+    expect(JSON.parse(localStorage.getItem("devkit.settings")!).shareUsage).toBe(false);
+    unmount();
+    render(<Harness />);
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(JSON.parse(localStorage.getItem("devkit.settings")!).shareUsage).toBe(false);
+  });
+
   it("hiding a tool removes it from the sidebar and persists", async () => {
     render(<Harness initial="tools" />);
     const nav = screen.getByRole("navigation", { name: "Tools" });

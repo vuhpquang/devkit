@@ -19,6 +19,7 @@ import { UpdaterProvider, useUpdater } from "./app/updater";
 import { checkWhatsNew } from "./app/updates";
 import { inApp, onMenu, type MenuId } from "./app/menuEvents";
 import { useActiveTool } from "./app/useActiveTool";
+import { usePulseSettings, useToolOpenedEvent } from "./app/pulse";
 import { OPEN_TOOL_EVENT, sendTo } from "./app/handoff";
 import { getToolById } from "./tools/registry";
 import type { ToolDef } from "./tools/types";
@@ -204,6 +205,10 @@ function Shell() {
 
   const toggleSidebar = useCallback(() => update({ sidebar: toggledSidebar(mode) }), [update, mode]);
   const openSettings = useCallback((pane: PaneId = "general") => setSettingsPane(pane), []);
+
+  // Usage analytics (Pulse): the switch goes to Rust, and each opened tool is one `feature_opened`.
+  usePulseSettings(settings.shareUsage, APP.build);
+  useToolOpenedEvent(active?.id ?? null, settings.shareUsage);
 
   // What's New: once per new version, after an update (app-shell's `.automatic`).
   useEffect(() => {

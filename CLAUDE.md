@@ -75,6 +75,15 @@ browser, so `npm run dev` shows an explanation instead of crashing).
   macOS disk is case-insensitive: `launcher.ts` and `LauncherWindow.tsx` must keep different names.
 - Tool → tool hand-off: `sendTo(id, payload)` / `takeHandoff(id)` (`src/app/handoff.ts`); the shell opens and
   remounts the target. SVG ↔ React → Image Converter → Image Resize use it.
+- Usage analytics (Pulse, hub rule `.claude/rules/pulse.md`): `src-tauri/src/pulse.rs` queues events on disk
+  (`<app data>/pulse-queue.json`, ≤ 1000; ≤ 500/day; install id = random UUID in `pulse-state.json`) and posts them
+  from Rust to `https://pulse.vuhpquang.com/e` (source `devkit`; the webview can't: Pulse's CORS only allows the
+  owner's sites, so it is not in the `http:default` scope) 10 s after launch, then hourly and at quit, ≤ 100 per
+  request, backing off 1 min → 6 h; offline the queue just waits. Events: `app_launched`, `app_updated {from,to}`,
+  `feature_opened {feature}` = the tool id in snake_case, sent by `useToolOpenedEvent` (`src/app/pulse.ts`, same
+  tool within 5 s counts once). Never tool input or output. Settings → Updates → Privacy "Share anonymous usage
+  data" (`shareUsage`, on by default, kept by Reset) is synced to Rust with `pulse_configure`; off deletes the queue.
+  Debug builds send and write nothing unless `DEVKIT_PULSE_SEND=1` (`DEVKIT_PULSE_URL` points them elsewhere).
 - HTTP scope additions: `api.github.com` (updates), `speed.cloudflare.com` (Speed Test), `https://*/api/v4/*` +
   `http://localhost:*/api/v4/*` (GitLab, token in the `PRIVATE-TOKEN` header).
 

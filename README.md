@@ -119,6 +119,13 @@ ping & traceroute, speed test).
 - Local tools update as you type; **Sample** loads an example. Online tools run on **Enter**.
 - Light, dark or follow the system: the switch at the bottom of the sidebar.
 
+## Privacy
+
+DevKit sends anonymous usage data to [Pulse](https://pulse.vuhpquang.com), the author's own analytics: app
+launches, updates and which tools you open, with a random install id, app version and macOS version. Nothing you
+type or paste, and no IP address is stored. Turn it off in Settings → Updates → "Share anonymous usage data";
+DevKit works fully offline either way.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

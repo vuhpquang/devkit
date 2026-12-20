@@ -24,6 +24,8 @@ export interface Settings {
   globalShortcut: boolean;
   /** Every tool keeps its input across launches (`lib/saved.ts`). Off = nothing is saved, saved input is forgotten. */
   rememberInput: boolean;
+  /** Anonymous usage events to Pulse (launches, updates, tools opened). Off = nothing queued, queue deleted. */
+  shareUsage: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -38,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   clipboardSuggestions: true,
   globalShortcut: true,
   rememberInput: true,
+  shareUsage: true,
 };
 
 export const FONT_SIZES = [11, 12, 13, 14, 15, 16, 18] as const;
@@ -71,6 +74,7 @@ export function parseSettings(raw: string | null): Settings {
     clipboardSuggestions: bool(v.clipboardSuggestions, d.clipboardSuggestions),
     globalShortcut: bool(v.globalShortcut, d.globalShortcut),
     rememberInput: bool(v.rememberInput, d.rememberInput),
+    shareUsage: bool(v.shareUsage, d.shareUsage),
   };
 }
 
@@ -115,7 +119,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, [settings.rememberInput]);
 
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
-  const reset = useCallback(() => setSettings(DEFAULT_SETTINGS), []);
+  // A reset never turns usage sharing back on for someone who switched it off.
+  const reset = useCallback(() => setSettings((s) => ({ ...DEFAULT_SETTINGS, shareUsage: s.shareUsage })), []);
 
   return (
     <SettingsCtx.Provider value={{ settings, update, reset }}>

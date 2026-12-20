@@ -48,6 +48,9 @@ function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; ch
 
 /* ---------------------------------------------------------------- Panes */
 
+export const SHARE_USAGE_FOOTNOTE =
+  "Sends app launches, updates and the tools you open to pulse.vuhpquang.com. Nothing you type or paste, and no IP address is stored.";
+
 /** Under the ⌥Space switch: why it isn't working, when it isn't. */
 function ShortcutHint() {
   const status = useShortcutStatus();
@@ -135,7 +138,7 @@ function GeneralPane() {
         </Row>
       </Section>
       <Section>
-        <Row label="Reset all settings" hint="Theme, favorites and recent tools are kept.">
+        <Row label="Reset all settings" hint="Theme, favorites, recent tools and usage data sharing are kept.">
           <Button size="sm" onClick={reset}>
             Reset
           </Button>
@@ -156,7 +159,7 @@ function ToolsPane() {
 
   return (
     <>
-      <Section footer="Off: DevKit never touches the network, and online tools disappear from ⌘K too.">
+      <Section footer="Off: no tool touches the network, and online tools disappear from ⌘K too.">
         <Row label="Online tools" hint={tools.filter((t) => t.online).map((t) => t.name).join(", ")}>
           <Switch label="Online tools" checked={settings.showOnlineTools} onChange={(showOnlineTools) => update({ showOnlineTools })} />
         </Row>
@@ -275,6 +278,11 @@ function UpdatesPane() {
         </Row>
         <Row label="Install updates automatically" hint="Managed by App Depot">
           <Switch label="Install updates automatically" checked={false} disabled onChange={() => {}} />
+        </Row>
+      </Section>
+      <Section title="Privacy" footer={SHARE_USAGE_FOOTNOTE}>
+        <Row label="Share anonymous usage data">
+          <Switch label="Share anonymous usage data" checked={settings.shareUsage} onChange={(shareUsage) => update({ shareUsage })} />
         </Row>
       </Section>
     </>

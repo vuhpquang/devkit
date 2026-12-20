@@ -1,5 +1,6 @@
 mod img;
 mod menu;
+mod pulse;
 mod sys;
 mod whois;
 
@@ -22,6 +23,7 @@ pub fn run() {
             let menu = menu::build(app.handle())?;
             app.set_menu(menu)?;
             app.on_menu_event(|app, event| menu::forward(app, event.id().as_ref()));
+            pulse::start(app.handle());
             Ok(())
         })
         .manage(sys::probe::Probes::default())
@@ -65,10 +67,19 @@ pub fn run() {
             sys::hosts::hosts_backup,
             img::image_convert,
             img::image_info,
+            pulse::pulse_configure,
+            pulse::pulse_feature_opened,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
+            // Quitting: one last best-effort send of the usage queue (≤ 2 s).
+            if let tauri::RunEvent::Exit = event {
+                use tauri::Manager;
+                if let Some(pulse) = app.try_state::<pulse::Pulse>() {
+                    pulse::flush_on_quit(&pulse);
+                }
+            }
             // Clicking the Dock icon while the main window is hidden shows it again.
             if let tauri::RunEvent::Reopen { .. } = event {
                 use tauri::Manager;

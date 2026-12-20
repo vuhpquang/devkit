@@ -20,6 +20,12 @@ describe("parseSettings", () => {
     expect(s.wrapLines).toBe(true);
     expect(s).not.toHaveProperty("extra");
   });
+
+  it("shares usage data unless it was switched off", () => {
+    expect(parseSettings(null).shareUsage).toBe(true);
+    expect(parseSettings('{"shareUsage":"no"}').shareUsage).toBe(true);
+    expect(parseSettings('{"shareUsage":false}').shareUsage).toBe(false);
+  });
 });
 
 describe("tool visibility", () => {
