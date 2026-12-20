@@ -65,14 +65,15 @@ describe("GitLab tool", () => {
     expect(parseDays("1.5")).toBeNull();
   });
 
-  it("loads merge requests with the token as a query parameter", async () => {
+  it("loads merge requests with the token in a header, never in the URL", async () => {
     const calls: string[] = [];
     const tokens: string[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string, init: { headers: Record<string, string> }) => {
         calls.push(url);
-        tokens.push(init.headers["PRIVATE-TOKEN"]);
+        // REST sends the token as PRIVATE-TOKEN, GraphQL (tried first) as a Bearer token.
+        tokens.push(init.headers["PRIVATE-TOKEN"] ?? init.headers.Authorization?.replace(/^Bearer /, ""));
         const u = new URL(url);
         const body = u.pathname.endsWith("/merge_requests/")
           ? u.searchParams.get("author_username")
@@ -110,7 +111,9 @@ describe("GitLab tool", () => {
     expect(calls.length).toBeGreaterThanOrEqual(3);
     expect(tokens.every((t) => t === "secret")).toBe(true);
     expect(calls.every((c) => !c.includes("secret"))).toBe(true);
-    expect(calls.every((c) => new URL(c).pathname === "/api/v4/merge_requests/")).toBe(true);
+    // GraphQL answers nothing usable here, so the tab falls back to the REST merge request lists.
+    expect(calls.every((c) => ["/api/v4/merge_requests/", "/api/graphql"].includes(new URL(c).pathname))).toBe(true);
+    expect(calls.some((c) => new URL(c).pathname === "/api/v4/merge_requests/")).toBe(true);
   });
 
   it("reloads with ⌘R", async () => {
