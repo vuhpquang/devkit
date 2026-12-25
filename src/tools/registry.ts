@@ -37,6 +37,8 @@ import { tool as jsonDiffTool } from "./json-diff";
 tools.push(jsonDiffTool);
 import { tool as textDiffTool } from "./text-diff";
 tools.push(textDiffTool);
+import { tool as htmlWordDiffTool } from "./html-word-diff";
+tools.push(htmlWordDiffTool);
 import { tool as jsonYamlTool } from "./json-yaml";
 tools.push(jsonYamlTool);
 import { tool as jsToJsonTool } from "./js-to-json";

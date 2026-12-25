@@ -73,6 +73,12 @@ browser, so `npm run dev` shows an explanation instead of crashing).
   window hides on close (probes stop) instead of closing, the Dock icon (`RunEvent::Reopen`) shows it again, the
   launcher hides when it loses focus. Quickcast uses ⌘Space, so ⌥Space is free on the owner's Mac.
   macOS disk is case-insensitive: `launcher.ts` and `LauncherWindow.tsx` must keep different names.
+- HTML / Word Diff (`src/tools/html-word-diff/`): `html.ts` and `docx.ts` (fflate + DOMParser; counts Word's list numbers
+  itself) turn a file into `Block[]` (`model.ts`), `compare.ts` (pure) aligns paragraphs (exact anchors, then similarity) and
+  diffs words. Text only, never formatting. Placeholders (`${x}`, `……`, `[x]`) match each other; one facing nothing is a
+  difference. Automatic list numbers are ignored, two typed ones are compared. Saved: the parsed blocks (`docs`), not the
+  file; Reload reads the paths again, which the fs scope only allows until DevKit quits. Tests use made-up contracts: this
+  repo is public, never add a real one. Spec: `docs/superpowers/specs/2026-12-25-html-word-diff-design.md`.
 - Tool → tool hand-off: `sendTo(id, payload)` / `takeHandoff(id)` (`src/app/handoff.ts`); the shell opens and
   remounts the target. SVG ↔ React → Image Converter → Image Resize use it.
 - Usage analytics (Pulse, hub rule `.claude/rules/pulse.md`): `src-tauri/src/pulse.rs` queues events on disk

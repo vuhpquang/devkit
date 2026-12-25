@@ -15,9 +15,9 @@ accent: "#F5A524"
 
 ## 1. The look
 
-DevKit is an offline toolbox in a Tauri window: a warm-paper **sidebar** of 42 tools grouped by kind
+DevKit is an offline toolbox in a Tauri window: a warm-paper **sidebar** of 43 tools grouped by kind
 (Formatters, Diff, Converters, Encoders, …) with a search field (⌘K), and a **content area** that is
-either the "All tools" home — a header with the charcoal-and-amber app icon, "42 developer tools · 34
+either the "All tools" home — a header with the charcoal-and-amber app icon, "43 developer tools · 35
 work offline", and grids of tool cards with soft amber icon tiles — or one tool: a slim header (icon,
 name, one-line description, star / search / settings), a toolbar of segmented controls and plain
 buttons, and big monospace editors. The palette comes from the icon: **charcoal** (`#161A23 →
@@ -30,7 +30,7 @@ Load-bearing ideas:
 2. **Amber is for selection and identity**, used sparingly: the selected sidebar row (amber-soft), icon
    tiles, the accent button. Text in amber uses `--accent-text` for contrast.
 3. **macOS-sized type** (13 px body) and system fonts — offline, no web fonts.
-4. **One tool frame** for all 42 tools: header, toolbar, panels.
+4. **One tool frame** for all 43 tools: header, toolbar, panels.
 
 ## 2. Identity and references
 
@@ -82,6 +82,9 @@ semibold; descriptions `--text-muted`. Shortcut hints as small key caps.
   description, star, search, settings), toolbar (segmented controls, chip buttons like "Big numbers",
   "Schema", text buttons Sample / Open / Save / Copy / Compare…), panels with a small uppercase label
   ("DOCUMENT"), editors, status line ("Line: 1 Column: 1").
+- Document compare (`html-word-diff`): one scroller, a two-column grid row per paragraph pair, `--diff-del` left /
+  `--diff-add` right with the `-strong` tone on the words, `.dk-hatch` where a side has no such paragraph, matched
+  placeholders dotted on `--info-soft`, the current difference outlined 2 px amber. List panel right, below under 1080 px.
 - `CommandPalette.tsx` (⌘K), `SettingsView.tsx` (a sheet, panes in app-shell order), `About.tsx` (mirrors
   app-shell's AboutView), `WhatsNew.tsx`; native menu in `src-tauri/src/menu.rs`; overlay title bar.
 
@@ -103,7 +106,7 @@ reduce)` in `src/index.css` turns them off.
 
 ## 9. States
 
-- Offline: online tools say they need the network and fail gracefully (`34 work offline` on home).
+- Offline: online tools say they need the network and fail gracefully (`35 work offline` on home).
 - `NotInApp`: system tools in a plain browser (`npm run dev`) show an explanation instead of crashing.
 - Admin prompt cancelled → `"cancelled"`, no error shown.
 - Empty editor: shows only line 1 (no hint text) — see gaps.
