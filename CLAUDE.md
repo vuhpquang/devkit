@@ -212,6 +212,12 @@ Notes are user-facing (`## What's new` / `## Fixes`).
 
 Then from the hub root: `scripts/depot-publish.sh devkit` (must print `published`).
 
+Windows and Linux files are not part of `release.sh`. After the release exists, attach them from GitHub Actions:
+Actions → "Desktop build (Windows, Linux)" → Run workflow → `release_tag` = `vX.Y.Z` (or
+`gh workflow run desktop-build.yml -f release_tag=vX.Y.Z`). It builds the tag and uploads
+`DevKit-windows-x64.msi`, `DevKit-windows-x64-setup.exe`, `DevKit-linux-x64.deb`, `DevKit-linux-x64.AppImage`
+(stable names, no version) to that release. The portfolio's project data (`downloads` in `projects.ts`) links to them.
+
 ## Signing and updates
 
 - Signed with the self-signed **DevKit Self-Signed** identity (`bundle.macOS.signingIdentity` in
