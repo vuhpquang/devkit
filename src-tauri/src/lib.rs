@@ -81,7 +81,8 @@ pub fn run() {
                     pulse::flush_on_quit(&pulse);
                 }
             }
-            // Clicking the Dock icon while the main window is hidden shows it again.
+            // Clicking the Dock icon while the main window is hidden shows it again (macOS only: Reopen is a macOS event).
+            #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {
                 use tauri::Manager;
                 if let Some(main) = app.get_webview_window("main") {
