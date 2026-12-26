@@ -51,7 +51,7 @@ describe("web version", () => {
     render(<App />);
     expect(screen.getByText("Port Inspector needs the Mac app")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Get DevKit for Mac" }));
-    expect(open).toHaveBeenCalledWith("https://github.com/vuhpquang/devkit/releases/latest", "_blank", "noopener");
+    expect(open).toHaveBeenCalledWith("https://vuhpquang.com/apps#app-devkit", "_blank", "noopener");
   });
 
   it("counts only the tools that work here", () => {

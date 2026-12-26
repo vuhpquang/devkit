@@ -2,7 +2,7 @@ import type { ToolDef } from "../tools/types";
 import { Badge, Button, EmptyState } from "../lib/ui";
 import { openExternal } from "../lib/openExternal";
 
-export const MAC_APP_URL = "https://github.com/vuhpquang/devkit/releases/latest";
+export const MAC_APP_URL = "https://vuhpquang.com/apps#app-devkit";
 
 export function MacAppBadge() {
   return <Badge>Mac app</Badge>;
