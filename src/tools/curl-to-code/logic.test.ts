@@ -60,4 +60,10 @@ describe("generate", () => {
     const f = ok(`curl x.dev -H 'Content-Type: multipart/form-data' -F a=1 -F f=@b.txt`);
     for (const t of TARGETS) expect(generate(f, t.value), t.value).not.toMatch(/"Content-Type", ?"multipart\/form-data"|"Content-Type": "multipart/);
   });
+  it("never lets a file name leave its comment", () => {
+    const f = ok("curl x.dev -F 'f=@a.txt\nalert(1)\u2028alert(2)'");
+    const line = generate(f, "fetch").split(/[\n\u2028\u2029]/).filter((l) => l.includes("alert"));
+    expect(line).toHaveLength(1);
+    expect(line[0].trim()).toMatch(/^form\.append\(/);
+  });
 });

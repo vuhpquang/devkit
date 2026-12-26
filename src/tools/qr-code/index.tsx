@@ -20,7 +20,10 @@ function Create() {
   const handoff = useHandoffText();
   const [kind, setKind] = useSaved<Kind>("kind", "text", { valid: (v) => v === "text" || v === "wifi", prefer: handoff ? "text" : undefined });
   const [text, setText] = useSaved("text", "", { prefer: handoff?.text });
-  const [wifi, setWifi] = useSaved<Wifi>("wifi", { ssid: "", password: "", security: "WPA", hidden: false });
+  const [network, setNetwork] = useSaved<Omit<Wifi, "password">>("network", { ssid: "", security: "WPA", hidden: false });
+  // Like every password in DevKit, never saved.
+  const [password, setPassword] = useState("");
+  const wifi: Wifi = { ...network, password };
   const [level, setLevel] = useSaved<Level>("level", "M", { valid: (v) => ["L", "M", "Q", "H"].includes(v as string) });
   const [error, setError] = useState<string | null>(null);
   const content = kind === "wifi" ? (wifi.ssid ? wifiText(wifi) : "") : text;
@@ -81,13 +84,13 @@ function Create() {
         ) : (
           <Panel title="Wi-Fi network" bodyClassName="p-4 flex flex-col gap-4 overflow-auto">
             <Field label="Name (SSID)">
-              <TextInput value={wifi.ssid} onChange={(e) => setWifi({ ...wifi, ssid: e.target.value })} />
+              <TextInput value={wifi.ssid} onChange={(e) => setNetwork({ ...network, ssid: e.target.value })} />
             </Field>
             <div className="flex">
               <Segmented<Wifi["security"]>
                 label="Security"
                 value={wifi.security}
-                onChange={(security) => setWifi({ ...wifi, security })}
+                onChange={(security) => setNetwork({ ...network, security })}
                 options={[
                   { value: "WPA", label: "WPA / WPA3" },
                   { value: "WEP", label: "WEP" },
@@ -97,11 +100,11 @@ function Create() {
             </div>
             {wifi.security !== "nopass" && (
               <Field label="Password">
-                <TextInput mono value={wifi.password} onChange={(e) => setWifi({ ...wifi, password: e.target.value })} />
+                <TextInput mono value={wifi.password} onChange={(e) => setPassword(e.target.value)} />
               </Field>
             )}
             <div className="flex items-center gap-3">
-              <Switch label="Hidden network" checked={wifi.hidden} onChange={(hidden) => setWifi({ ...wifi, hidden })} />
+              <Switch label="Hidden network" checked={wifi.hidden} onChange={(hidden) => setNetwork({ ...network, hidden })} />
               <span>Hidden network</span>
             </div>
           </Panel>

@@ -12,7 +12,7 @@ export const TARGETS = [
 ] as const satisfies readonly { value: string; label: string; lang: Lang }[];
 export type Target = (typeof TARGETS)[number]["value"];
 
-const js = (s: string) => JSON.stringify(s);
+const js = (s: string) => JSON.stringify(s).replace(/[\u2028\u2029]/g, (c) => (c === "\u2028" ? "\\u2028" : "\\u2029"));
 /** Kotlin strings also read `$name`. */
 const kt = (s: string) => JSON.stringify(s).replace(/\$/g, "\\$");
 /** Swift writes \u{…} where JSON writes \u…. */
@@ -42,7 +42,7 @@ function jsHeaders(r: CurlRequest, by: string): string[] {
 }
 function jsForm(r: CurlRequest): string[] {
   return r.form
-    ? ["const form = new FormData();", ...r.form.map((p) => (p.file ? `form.append(${js(p.name)}, file, ${js(fileName(p.value))}); // ${p.value}` : `form.append(${js(p.name)}, ${js(p.value)});`)), ""]
+    ? ["const form = new FormData();", ...r.form.map((p) => (p.file ? `form.append(${js(p.name)}, file, ${js(fileName(p.value))}); // ${p.value.replace(/[\r\n\u2028\u2029]+/g, " ")}` : `form.append(${js(p.name)}, ${js(p.value)});`)), ""]
     : [];
 }
 

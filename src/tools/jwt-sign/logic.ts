@@ -42,6 +42,8 @@ export function parsePem(pem: string): { label: string; der: Bytes } | null {
 async function importKey(a: Alg, text: string, secretIsBase64: boolean, use: "sign" | "verify"): Promise<CryptoKey> {
   const { key } = params(a);
   if (usesSecret(a)) {
+    // The classic forgery: a token signed with the text of the server's *public* key as an HMAC secret.
+    if (text.includes("-----BEGIN ") || isKeyJwk(text)) throw new Error(`This is a key, not a secret, but the token uses ${a}. Someone who only has a public key can make such a token, so don't trust it.`);
     let raw: Bytes;
     try {
       raw = secretIsBase64 ? fromBase64(text) : enc.encode(text);
@@ -71,6 +73,15 @@ async function importKey(a: Alg, text: string, secretIsBase64: boolean, use: "si
     if (m === "PKCS1") throw new Error("This key is in the old PKCS#1 / SEC1 format. Convert it: openssl pkcs8 -topk8 -nocrypt -in key.pem");
     if (m === "KIND") throw new Error(`This needs the ${wanted} key.`);
     throw new Error(`This isn't a ${wanted} key for ${a} (PEM or JWK).`);
+  }
+}
+
+function isKeyJwk(text: string): boolean {
+  try {
+    const kty = (JSON.parse(text) as { kty?: unknown } | null)?.kty;
+    return kty === "RSA" || kty === "EC" || kty === "OKP";
+  } catch {
+    return false;
   }
 }
 

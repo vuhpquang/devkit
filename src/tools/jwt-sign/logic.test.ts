@@ -22,6 +22,13 @@ describe("JWT signatures", () => {
     expect(JSON.parse(atob(h))).toMatchObject({ alg, kid: "1" });
     expect((await verifyJwt(`${h}.${p}x.${s}`, k.verify, false)).valid).toBe(false);
   });
+  it("refuses a public key as an HMAC secret", async () => {
+    const { verify } = await newKey("RS256");
+    const token = await signJwt("HS256", "{}", "x", false);
+    for (const key of [verify, `  ${verify}`, '{"kty":"RSA","n":"AQ","e":"AQAB"}']) {
+      await expect(verifyJwt(token, key, false)).rejects.toThrow("don't trust it");
+    }
+  });
   it("explains wrong keys and unsigned tokens", async () => {
     const k = await newKey("ES256");
     await expect(signJwt("ES256", "{}", k.verify, false)).rejects.toThrow("private key");
