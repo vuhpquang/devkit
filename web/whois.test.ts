@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanDomain, parseRefer } from "./whois";
+import { cleanDomain, isFile, parseRefer } from "./whois";
 
 describe("WHOIS endpoint", () => {
   it("accepts domains, TLDs and IDNs", () => {
@@ -20,4 +20,9 @@ describe("WHOIS endpoint", () => {
     expect(parseRefer("refer: 10.0.0.1")).toBeNull();
     expect(parseRefer("refer: localhost")).toBeNull();
   });
+});
+
+it("tells files from pages", () => {
+  expect(["/assets/a", "/assets/index-1.js", "/sw.js"].every(isFile)).toBe(true);
+  expect(["/", "/json-format", "/json-editor"].some(isFile)).toBe(false);
 });

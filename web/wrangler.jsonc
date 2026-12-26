@@ -6,8 +6,8 @@
   "assets": {
     "directory": "../dist-web",
     "binding": "ASSETS",
-    // Unknown paths open the app, which shows All tools.
-    "not_found_handling": "single-page-application",
+    // The Worker answers unknown paths: the app for pages, a real 404 for files.
+    "not_found_handling": "none",
     "html_handling": "auto-trailing-slash",
     "run_worker_first": ["/api/*"]
   },

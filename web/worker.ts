@@ -1,6 +1,6 @@
 /// <reference path="./worker-env.d.ts" />
 import { connect } from "cloudflare:sockets";
-import { cleanDomain, parseRefer } from "./whois";
+import { cleanDomain, isFile, parseRefer } from "./whois";
 
 /**
  * devkit.vuhpquang.com: the static build plus one endpoint, `GET /api/whois?domain=`, because browsers can't open a
@@ -75,6 +75,10 @@ export default {
     const { pathname } = new URL(req.url);
     if (pathname === "/api/whois") return whois(req, env);
     if (pathname.startsWith("/api/")) return text("Not found.", 404);
-    return env.ASSETS.fetch(req);
+    const res = await env.ASSETS.fetch(req);
+    if (res.status !== 404) return res;
+    // A missing file must stay a 404: right after a deploy, a page sent in place of a script would be cached for a year.
+    if (isFile(pathname)) return text("Not found.", 404);
+    return env.ASSETS.fetch(new Request(new URL("/", req.url), req));
   },
 };

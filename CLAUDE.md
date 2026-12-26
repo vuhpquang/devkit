@@ -32,7 +32,7 @@ Same `src/`, built with `vite --mode web`, which sets `__WEB__`; read it as `isW
   HTML page per tool, `_headers` with the CSP, sitemap, service worker (`web/sw.js`, works offline after one visit).
 - **CSP `connect-src` lists every host the page may call** (`CONNECT` in `vite.web.ts`). A new online tool adds its host
   there, uses `fetch` from `src/lib/http.ts`, and the API must allow CORS.
-- `web/worker.ts` (Cloudflare Worker `devkit`, `web/wrangler.jsonc`): static files + `GET /api/whois` (TCP 43; same-origin
+- `web/worker.ts` (Cloudflare Worker `devkit`, `web/wrangler.jsonc`): static files (unknown pages open the app, missing files are a 404, never the page) + `GET /api/whois` (TCP 43; same-origin
   only, 20 lookups per minute per IP). IP Info uses ipwho.is there (ip-api.com's free API is http only).
 - Images: `web/img-wasm` compiles `src-tauri/src/img_core.rs` to WebAssembly (`rustup target add wasm32-unknown-unknown`
   once), run in `src/lib/imageWorker.ts`; SVGs are drawn by the browser (`svgRaster.ts`), lossy WebP by `@jsquash/webp`.
