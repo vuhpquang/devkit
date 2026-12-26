@@ -35,6 +35,11 @@ describe("detectClipboard", () => {
     expect(first("SELECT * FROM users WHERE id = 1").toolId).toBe("sql-format");
   });
 
+  it("finds curl commands and certificates", () => {
+    expect(first("curl https://x.dev -H 'A: b'").toolId).toBe("curl-to-code");
+    expect(first("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----").toolId).toBe("x509");
+  });
+
   it("opens decoders in decode mode", () => {
     expect(first("hello%20world%21")).toEqual({ toolId: "url-codec", label: "Percent-encoded text", mode: "decode" });
     expect(first("Tom &amp; Jerry")).toEqual({ toolId: "html-entities", label: "HTML entities", mode: "decode" });

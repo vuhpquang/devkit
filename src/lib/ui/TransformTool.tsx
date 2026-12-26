@@ -1,17 +1,19 @@
-import { useDeferredValue, useMemo, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeftRight, FileText, WrapText } from "lucide-react";
 import { Button, Segmented } from "./primitives";
 import { EditorPane, Split, ToolBar, ToolBarDivider, ToolPage, type Status } from "./layout";
-import { useEditorDefaults, type Lang } from "./CodeEditor";
+import { useEditorDefaults } from "./CodeEditor";
+import type { Lang } from "./languages";
 import { useHandoffText } from "../toolActive";
 import { useSaved } from "../saved";
 
-export type TransformResult = { ok: true; value: string } | { ok: false; error: string };
+export type TransformResult = { ok: true; value: string; /** Status text instead of the mode's `okText`. */ note?: string } | { ok: false; error: string };
 
 export interface TransformMode<M extends string> {
   value: M;
   label: string;
-  run: (input: string) => TransformResult;
+  /** A promise when the work needs a library that loads on use; keep the modes stable (`useMemo`) then. */
+  run: (input: string) => TransformResult | Promise<TransformResult>;
   inputLang?: Lang;
   outputLang?: Lang;
   /** Status text when the transform succeeds, e.g. "Valid JSON". */
@@ -33,6 +35,7 @@ export function TransformTool<M extends string>({
   sample,
   options,
   wrapByDefault = false,
+  outputActions,
 }: {
   modes: TransformMode<M>[];
   initialMode?: M;
@@ -43,6 +46,8 @@ export function TransformTool<M extends string>({
   /** Extra toolbar controls (indent etc.). */
   options?: ReactNode;
   wrapByDefault?: boolean;
+  /** Buttons of the output pane, before Copy. */
+  outputActions?: (output: string) => ReactNode;
 }) {
   const handoff = useHandoffText();
   // Mode, input and wrap are saved per tool and come back after a relaunch; a hand-off wins over them.
@@ -56,16 +61,26 @@ export function TransformTool<M extends string>({
   const mode = modes.find((m) => m.value === modeValue) ?? modes[0];
   const deferred = useDeferredValue(input);
 
-  const result = useMemo<TransformResult | null>(
-    () => (deferred.trim() ? mode.run(deferred) : null),
-    [deferred, mode],
-  );
+  const ran = useMemo(() => {
+    const r = deferred.trim() ? mode.run(deferred) : null;
+    // Caught here: React may drop a result before the effect below sees it.
+    return r instanceof Promise ? r.catch((e: unknown): TransformResult => ({ ok: false, error: (e as Error).message ?? String(e) })) : r;
+  }, [deferred, mode]);
+  // An asynchronous mode: the last result stays until the new one is there, so typing doesn't blink.
+  const [settled, setSettled] = useState<TransformResult | null>(null);
+  useEffect(() => {
+    if (!(ran instanceof Promise)) return setSettled(null);
+    let current = true;
+    void ran.then((r) => current && setSettled(r));
+    return () => void (current = false);
+  }, [ran]);
+  const result = ran instanceof Promise ? settled : ran;
   const output = result?.ok ? result.value : "";
 
   const status: Status = !result
-    ? { kind: "idle", text: "Type or paste input — the result updates as you type" }
+    ? { kind: "idle", text: ran ? "Working…" : "Type or paste input — the result updates as you type" }
     : result.ok
-      ? { kind: "ok", text: mode.okText ?? "Done" }
+      ? { kind: "ok", text: result.note ?? mode.okText ?? "Done" }
       : { kind: "error", text: result.error };
 
   const sampleText = typeof sample === "string" ? sample : sample?.[mode.value];
@@ -128,7 +143,7 @@ export function TransformTool<M extends string>({
           wrap={wrap}
           autoFocus
         />
-        <EditorPane title={outputTitle} value={output} readOnly lang={mode.outputLang} wrap={wrap} status={status} />
+        <EditorPane title={outputTitle} value={output} readOnly lang={mode.outputLang} wrap={wrap} status={status} actions={outputActions?.(output)} />
       </Split>
     </ToolPage>
   );

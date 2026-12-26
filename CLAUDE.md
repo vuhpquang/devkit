@@ -20,12 +20,29 @@ Design system: `DESIGN.md` (look, tokens, components, render recipe, known gaps)
   tauri-plugin-http 2.5 panics at launch on a scope there).
 - Bundle id `com.quangvu.devkit` never changes (settings and the App Depot entry are keyed by it).
 
+## Big open-source libraries
+
+ESLint, TypeScript, Mermaid, Excalidraw, quicktype, jq, sql.js, Sass, Prettier… make some tools megabytes large. Spec:
+`docs/superpowers/specs/2026-12-26-open-source-tools-design.md`.
+
+- A file that imports one is named `*.heavy.ts(x)` or `*.heavy.worker.ts` and lives in `src/lib/heavy/` (`src/lib/code/` for
+  ESLint + TypeScript). It is reached **only** through `import()` or a `Worker`, never a static import. On the web those
+  chunks are not downloaded with the page: `web/sw.js` keeps each in the `devkit-big` cache after its first use, so a tool
+  works offline once it has been opened. Everything else is precached (about 6.5 MB).
+- `vite.heavy.ts` makes the Node-only ones build for a web view: Node's built-ins become `src/lib/code/nodeStub.js`
+  (except `buffer` / `events` for `readable-stream`, which quicktype really runs), `eslint` its browser parts, jq gets its
+  wasm URL, Excalidraw its fonts from `/excalidraw/fonts/` and never its CDN. `processShim.ts` stays the first import of the
+  worker. After updating one of these packages, open its tool in a browser: the unit tests run in Node and don't see this.
+- ESLint presets are the `flat/…` configs; the names without it are the old format and silently lose rules.
+- Secrets (HMAC key, JWT signing key, passwords, bcrypt input) use `useState`, never `useSaved`.
+- Photo Metadata removes metadata by dropping file segments (`exif/strip.ts`), never by re-encoding the picture.
+
 ## Web version (devkit.vuhpquang.com)
 
 Same `src/`, built with `vite --mode web`, which sets `__WEB__`; read it as `isWeb` from `src/lib/platform.ts`, never
 `inApp()` (false in `npm run dev` too). Live since 2026-12-26. Spec: `docs/superpowers/specs/2026-12-26-web-version-design.md`.
 
-- 36 of the 43 tools run there. A tool that can't gets `appOnly: true` in its `ToolDef` (macOS tools, GitLab): it stays
+- 65 of the 72 tools run there. A tool that can't gets `appOnly: true` in its `ToolDef` (macOS tools, GitLab): it stays
   listed with a Mac app mark and opens `AppOnly.tsx`. A new tool works on the web by default, so check it there.
 - `vite.web.ts`: each tool's code is loaded when opened (`lazyTools` turns `tools/<id>/index.tsx` into its definition; so
   `id`, `name`, `description` must be plain strings and `icon`, `component` plain identifiers, or the build fails), one
@@ -85,7 +102,7 @@ browser, so `npm run dev` shows an explanation instead of crashing).
   Paste prompt — `navigator.clipboard` in a browser) and `detectClipboard` (`src/app/clipboard.ts`, pure) lists the
   tools that fit as "From clipboard". Choosing one hands the text (+ TransformTool mode) over with `sendTo`; tools read
   it once on mount with `useHandoffText()` (`src/lib/toolActive.ts`, tool id from `ToolIdContext`): TransformTool,
-  JWT, Timestamp, Cron, Color; JSON Format reads `takeHandoff` itself. A new detector = a rule in `detectClipboard`
+  JWT, Timestamp, Cron, Color, cURL → Code, Certificate Viewer; JSON Format reads `takeHandoff` itself. A new detector = a rule in `detectClipboard`
   plus the target tool reading `useHandoffText()`. Spec: `docs/superpowers/specs/2026-11-23-clipboard-and-launcher-design.md`.
 - ⌥Space launcher (General → Launcher, on by default): the main window registers `Alt+Space` with
   tauri-plugin-global-shortcut (`src/app/launcher.ts`, `useLauncher`; failure → shown under the switch) and toggles a
@@ -124,7 +141,8 @@ browser, so `npm run dev` shows an explanation instead of crashing).
   Amber is a fill (primary buttons, charcoal text on it); amber *text* uses `text-accent-text`.
 - Fonts are the system ones (SF Pro / SF Mono, offline). Body 13 px, editors 13 px mono.
 - Every tool builds from `src/lib/ui` only: `TransformTool` (live input → output with modes, used by the
-  formatters/converters/encoders), `EditorPane` (CodeMirror 6 + Paste/Clear/Copy + status line), `LookupBar`
+  formatters/converters/encoders; a mode may be async), `EditorPane` (CodeMirror 6 + Paste/Clear/Copy + status line; ⌘F finds and
+  replaces in every editor, `lang` colours it), `Slider`, `ColorField`, `Split` (`stack` = the page scrolls on a phone), `LookupBar`
   (online tools, Enter runs), `Panel`, `KeyValueList`, `Segmented`, `Toggle` (pressed buttons: flags, record
   types, bits), `Switch`, `Button`, `EmptyState`, `Notice`. Don't hand-roll a variant of one of these in a tool.
   Local tools update as you type; only online tools have a submit button.

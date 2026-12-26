@@ -3,6 +3,7 @@ import type { ToolDef } from "../tools/types";
 import { isWeb } from "../lib/platform";
 import { EditorDefaults } from "../lib/ui/CodeEditor";
 import { RememberInput, clearSavedInput } from "../lib/saved";
+import { clearDocs } from "../lib/docs";
 
 /** How the sidebar behaves: always there, collapsed, or sliding in when the pointer reaches the left edge. */
 export type SidebarMode = "shown" | "hidden" | "autohide";
@@ -117,7 +118,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, [settings]);
 
   useEffect(() => {
-    if (!settings.rememberInput) clearSavedInput();
+    if (settings.rememberInput) return;
+    clearSavedInput();
+    void clearDocs();
   }, [settings.rememberInput]);
 
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);

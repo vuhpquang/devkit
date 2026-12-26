@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { AlertCircle, CheckCircle2, ClipboardPaste, Eraser, Info, type LucideIcon } from "lucide-react";
 import { Button, CopyButton, cx } from "./primitives";
-import { CodeEditor, useEditorDefaults, type Lang } from "./CodeEditor";
+import { CodeEditor, useEditorDefaults } from "./CodeEditor";
+import type { Lang } from "./languages";
 
 /* ---------------------------------------------------------------- ToolPage */
 
@@ -31,9 +32,10 @@ export function ToolBarDivider() {
 }
 
 /** Side-by-side panes that stack below ~720 px. */
-export function Split({ children, className }: { children: ReactNode; className?: string }) {
+/** `stack`: on a phone the columns keep their own height and the page scrolls (with `ToolPage scroll={useNarrow()}`). */
+export function Split({ children, className, stack = false }: { children: ReactNode; className?: string; stack?: boolean }) {
   return (
-    <div className={cx("grid gap-3 min-h-0 flex-1 grid-cols-1 min-[720px]:grid-cols-2 auto-rows-[minmax(0,1fr)]", className)}>
+    <div className={cx("grid gap-3 min-h-0 flex-1 grid-cols-1 min-[720px]:grid-cols-2 auto-rows-[minmax(0,1fr)]", stack && "max-[719px]:flex-none max-[719px]:auto-rows-auto", className)}>
       {children}
     </div>
   );
@@ -133,6 +135,8 @@ export function EditorPane({
   autoFocus,
   className,
   lineNumbers,
+  extensions,
+  onReady,
 }: {
   title: string;
   value: string;
@@ -146,6 +150,8 @@ export function EditorPane({
   autoFocus?: boolean;
   className?: string;
   lineNumbers?: boolean;
+  extensions?: ComponentProps<typeof CodeEditor>["extensions"];
+  onReady?: ComponentProps<typeof CodeEditor>["onReady"];
 }) {
   const editable = !readOnly && !!onChange;
   const defaults = useEditorDefaults();
@@ -184,6 +190,8 @@ export function EditorPane({
         ariaLabel={title}
         autoFocus={autoFocus}
         lineNumbers={lineNumbers ?? defaults.lineNumbers}
+        extensions={extensions}
+        onReady={onReady}
       />
     </Panel>
   );

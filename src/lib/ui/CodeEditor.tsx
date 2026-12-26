@@ -12,37 +12,15 @@ import {
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { HighlightStyle, bracketMatching, indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
-import { json } from "@codemirror/lang-json";
-import { sql } from "@codemirror/lang-sql";
-import { xml } from "@codemirror/lang-xml";
-import { yaml } from "@codemirror/lang-yaml";
-import { javascript } from "@codemirror/lang-javascript";
+import { loadLanguage, type Lang } from "./languages";
+import { editorSearch } from "./searchPanel";
 
 /** App-wide editor defaults (Settings → Editor). Tools may still override wrap / line numbers per pane. */
 export const EditorDefaults = createContext<{ wrap: boolean; lineNumbers: boolean }>({ wrap: false, lineNumbers: true });
 export const useEditorDefaults = () => useContext(EditorDefaults);
 
-export type Lang = "json" | "sql" | "xml" | "yaml" | "javascript" | "text";
-
-function language(lang: Lang): Extension {
-  switch (lang) {
-    case "json":
-      return json();
-    case "sql":
-      return sql();
-    case "xml":
-      return xml();
-    case "yaml":
-      return yaml();
-    case "javascript":
-      return javascript();
-    default:
-      return [];
-  }
-}
-
 /** Colours come from the --syn-* tokens, so light/dark switch without reconfiguring the editor. */
-const highlight = HighlightStyle.define([
+export const highlight = HighlightStyle.define([
   { tag: [t.propertyName, t.attributeName, t.definition(t.propertyName)], color: "var(--syn-key)" },
   { tag: [t.string, t.special(t.string), t.attributeValue], color: "var(--syn-string)" },
   { tag: [t.number, t.bool, t.null, t.atom], color: "var(--syn-number)" },
@@ -99,6 +77,10 @@ interface Props {
   lineNumbers?: boolean;
   ariaLabel: string;
   autoFocus?: boolean;
+  /** More CodeMirror (key bindings, linting). Read once, when the editor is created. */
+  extensions?: Extension;
+  /** The editor itself, for tools that move its cursor or run its commands. */
+  onReady?: (view: EditorView) => void;
 }
 
 /** CodeMirror 6 editor that fills its parent. Controlled: `value` wins over the editor's own text. */
@@ -112,6 +94,8 @@ export function CodeEditor({
   lineNumbers: showLineNumbers = true,
   ariaLabel,
   autoFocus,
+  extensions = [],
+  onReady,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -134,13 +118,16 @@ export function CodeEditor({
           gutterC.current.of(showLineNumbers ? [lineNumbers(), highlightActiveLineGutter()] : []),
           history(),
           drawSelection(),
+          EditorState.allowMultipleSelections.of(true),
           indentOnInput(),
           bracketMatching(),
           highlightActiveLine(),
+          extensions,
+          editorSearch,
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           syntaxHighlighting(highlight),
           theme,
-          langC.current.of(language(lang)),
+          langC.current.of([]),
           roC.current.of(EditorState.readOnly.of(readOnly)),
           wrapC.current.of(wrap ? EditorView.lineWrapping : []),
           phC.current.of(placeholder ? placeholderExt(placeholder) : []),
@@ -152,6 +139,7 @@ export function CodeEditor({
       }),
     });
     view.current = v;
+    onReady?.(v);
     if (autoFocus) v.focus();
     return () => {
       v.destroy();
@@ -169,7 +157,12 @@ export function CodeEditor({
   }, [value]);
 
   useEffect(() => {
-    view.current?.dispatch({ effects: langC.current.reconfigure(language(lang)) });
+    let current = true;
+    const apply = (l: Extension) => void (current && view.current?.dispatch({ effects: langC.current.reconfigure(l) }));
+    const l = loadLanguage(lang);
+    if (l instanceof Promise) l.then(apply, () => apply([]));
+    else apply(l);
+    return () => void (current = false);
   }, [lang]);
   useEffect(() => {
     view.current?.dispatch({ effects: roC.current.reconfigure(EditorState.readOnly.of(readOnly)) });

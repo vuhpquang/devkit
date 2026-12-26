@@ -14,6 +14,11 @@ if (isWeb) {
   if (import.meta.env.PROD) void navigator.serviceWorker?.register("/sw.js").catch(() => {});
 }
 
+// A big library that was never opened can't load offline; tools show this error as it is.
+addEventListener("vite:preloadError", (e) => {
+  if (isWeb && !navigator.onLine) e.payload.message = "This tool downloads its library the first time. Connect to the internet and try again.";
+});
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     {isLauncher ? <Launcher /> : <App />}

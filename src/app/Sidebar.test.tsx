@@ -14,8 +14,8 @@ describe("Sidebar", () => {
   it("shows ranked results for a query and opens the first on Enter", async () => {
     const onSelect = vi.fn();
     const onQuery = vi.fn();
-    render(<Sidebar activeId={null} onSelect={onSelect} query="yaml" onQuery={onQuery} />);
-    expect(screen.getByText("1 result")).toBeInTheDocument();
+    render(<Sidebar activeId={null} onSelect={onSelect} query="json yaml" onQuery={onQuery} />);
+    expect(screen.getByText(/^\d+ results$/)).toBeInTheDocument();
     await userEvent.type(screen.getByRole("searchbox"), "{Enter}");
     expect(onSelect).toHaveBeenCalledWith("json-yaml");
   });

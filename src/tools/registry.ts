@@ -1,6 +1,7 @@
 import type { Category, ToolDef } from "./types";
 
 export const CATEGORY_ORDER: Category[] = [
+  "Playgrounds",
   "Formatters",
   "Diff",
   "Converters",
@@ -27,12 +28,28 @@ export function getToolById(id: string): ToolDef | undefined {
 }
 
 // --- Tool registrations ---
+import { tool as scratchpadTool } from "./scratchpad";
+tools.push(scratchpadTool);
+import { tool as mermaidTool } from "./mermaid";
+tools.push(mermaidTool);
+import { tool as excalidrawTool } from "./excalidraw";
+tools.push(excalidrawTool);
+import { tool as eslintPlaygroundTool } from "./eslint-playground";
+tools.push(eslintPlaygroundTool);
+import { tool as tsPlaygroundTool } from "./ts-playground";
+tools.push(tsPlaygroundTool);
+import { tool as sqliteTool } from "./sqlite";
+tools.push(sqliteTool);
 import { tool as jsonFormatTool } from "./json-format";
 tools.push(jsonFormatTool);
 import { tool as sqlFormatTool } from "./sql-format";
 tools.push(sqlFormatTool);
 import { tool as xmlFormatTool } from "./xml-format";
 tools.push(xmlFormatTool);
+import { tool as jsonQueryTool } from "./json-query";
+tools.push(jsonQueryTool);
+import { tool as minifyTool } from "./minify";
+tools.push(minifyTool);
 import { tool as jsonDiffTool } from "./json-diff";
 tools.push(jsonDiffTool);
 import { tool as textDiffTool } from "./text-diff";
@@ -43,6 +60,14 @@ import { tool as jsonYamlTool } from "./json-yaml";
 tools.push(jsonYamlTool);
 import { tool as jsToJsonTool } from "./js-to-json";
 tools.push(jsToJsonTool);
+import { tool as jsonToTypesTool } from "./json-to-types";
+tools.push(jsonToTypesTool);
+import { tool as curlToCodeTool } from "./curl-to-code";
+tools.push(curlToCodeTool);
+import { tool as scssTool } from "./scss";
+tools.push(scssTool);
+import { tool as envConvertTool } from "./env-convert";
+tools.push(envConvertTool);
 import { tool as timestampTool } from "./timestamp";
 tools.push(timestampTool);
 import { tool as numberBaseTool } from "./number-base";
@@ -53,8 +78,20 @@ import { tool as urlCodecTool } from "./url-codec";
 tools.push(urlCodecTool);
 import { tool as jwtDecodeTool } from "./jwt-decode";
 tools.push(jwtDecodeTool);
+import { tool as jwtSignTool } from "./jwt-sign";
+tools.push(jwtSignTool);
+import { tool as x509Tool } from "./x509";
+tools.push(x509Tool);
+import { tool as protobufTool } from "./protobuf";
+tools.push(protobufTool);
 import { tool as hashTool } from "./hash";
 tools.push(hashTool);
+import { tool as bcryptTool } from "./bcrypt";
+tools.push(bcryptTool);
+import { tool as qrCodeTool } from "./qr-code";
+tools.push(qrCodeTool);
+import { tool as jsonSchemaTool } from "./json-schema";
+tools.push(jsonSchemaTool);
 import { tool as uuidTool } from "./uuid";
 tools.push(uuidTool);
 import { tool as loremTool } from "./lorem";
@@ -113,3 +150,25 @@ import { tool as imageConverterTool } from "./image-converter";
 tools.push(imageConverterTool);
 import { tool as imageResizeTool } from "./image-resize";
 tools.push(imageResizeTool);
+import { tool as unicodeInspectorTool } from "./unicode-inspector";
+tools.push(unicodeInspectorTool);
+import { tool as slugTool } from "./slug";
+tools.push(slugTool);
+import { tool as cssPlaygroundTool } from "./css-playground";
+tools.push(cssPlaygroundTool);
+import { tool as contrastCheckerTool } from "./contrast-checker";
+tools.push(contrastCheckerTool);
+import { tool as pxRemTool } from "./px-rem";
+tools.push(pxRemTool);
+import { tool as codeScreenshotTool } from "./code-screenshot";
+tools.push(codeScreenshotTool);
+import { tool as svgOptimizeTool } from "./svg-optimize";
+tools.push(svgOptimizeTool);
+import { tool as appIconTool } from "./app-icon";
+tools.push(appIconTool);
+import { tool as exifTool } from "./exif";
+tools.push(exifTool);
+import { tool as subnetTool } from "./subnet";
+tools.push(subnetTool);
+import { tool as httpStatusTool } from "./http-status";
+tools.push(httpStatusTool);

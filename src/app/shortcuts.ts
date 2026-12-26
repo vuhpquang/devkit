@@ -41,10 +41,20 @@ const ALL_GROUPS: ShortcutGroup[] = [
     items: [{ keys: [["⌘", "R"]], label: "Reload the open tab" }],
   },
   {
+    title: "Scratchpad",
+    items: [
+      { keys: [["⌘", "D"]], label: "Select the next match" },
+      { keys: [["⇧", "⌥", "F"]], label: "Format" },
+      { keys: [["⌘", "S"]], label: "Save to a file" },
+    ],
+  },
+  {
     title: "Editors",
     items: [
       { keys: [["Tab"], ["⇧", "Tab"]], label: "Indent / outdent" },
       { keys: [["⌘", "Z"], ["⌘", "⇧", "Z"]], label: "Undo / redo" },
+      { keys: [["⌘", "F"]], label: "Find and replace" },
+      { keys: [["⌘", "Click"]], label: "Add a cursor" },
     ],
   },
 ];

@@ -1,0 +1,15 @@
+/* Excalidraw inside DevKit: its accent becomes amber, and the links to its online services go. */
+.dk-excalidraw .excalidraw {
+  --color-primary: var(--accent);
+  --color-primary-darker: var(--accent-hover);
+  --color-primary-darkest: var(--accent-text);
+  --color-primary-light: var(--accent-soft);
+  --color-surface-primary-container: var(--accent-soft);
+  --color-on-primary-container: var(--accent-text);
+  --color-brand-hover: var(--accent-hover);
+  --color-brand-active: var(--accent-hover);
+}
+.dk-excalidraw .library-menu-browse-button,
+.dk-excalidraw .HelpDialog__header {
+  display: none;
+}

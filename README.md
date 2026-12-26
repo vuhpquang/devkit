@@ -1,15 +1,14 @@
 # DevKit
 
 A DevToys-style **offline-first** desktop utility app for developers. Built with
-Tauri 2 + React + TypeScript. v1 ships 14 local tools (formatters, diff, converters,
-encoders, generators); v1.5 adds online tools via free, keyless APIs.
+Tauri 2 + React + TypeScript. 72 tools: 64 work offline, 8 use free, keyless APIs.
 
 - Design spec: [`../../docs/superpowers/specs/2026-06-22-devkit-design.md`](../../docs/superpowers/specs/2026-06-22-devkit-design.md)
 - Implementation plan: [`../../docs/superpowers/plans/2026-06-22-devkit-v1.md`](../../docs/superpowers/plans/2026-06-22-devkit-v1.md)
 - Roadmap: [`PLAN.md`](PLAN.md)
 
-**Use it in your browser: [devkit.vuhpquang.com](https://devkit.vuhpquang.com)** has 36 of the tools, works offline after
-the first visit and keeps what you paste in the browser. The macOS system tools and GitLab need the app.
+**Use it in your browser: [devkit.vuhpquang.com](https://devkit.vuhpquang.com)** has 65 of the tools, works offline after
+the first visit (the big playgrounds after you first open them) and keeps what you paste in the browser. The macOS system tools and GitLab need the app.
 
 ## Prerequisites
 
@@ -99,12 +98,15 @@ screen from `src/lib/ui`, and append one import + `tools.push(...)` line.
 
 ## Tools
 
-Formatters (JSON Format — svelte-jsoneditor: text/tree/table, repair, sort, transform with JSONQuery/JMESPath/JSONPath/Lodash/JavaScript, JSON Schema validation, big numbers — SQL, XML) · Diff (JSON side by side with highlighted differences and a change list, text/file, HTML against Word/Google Docs `.docx` paragraph by paragraph) ·
-Converters (SVG ↔ React / React Native, JSON ↔ YAML, JS object → JSON, JSON ↔ CSV, timestamp, number base, cron, chmod) · Encoders (Base64,
-URL, URL parser, HTML entities, JWT) · Generators (hash, UUID, password, lorem ipsum) · Text (regex tester, case
-converter, Markdown preview) · Design (colour converter, PNG tint tester, image converter SVG/PNG/JPEG/WebP/GIF/BMP/TIFF/ICO, batch image resize) · System, macOS (network info, port
+Playgrounds (Scratchpad: paste, find and replace, format; Mermaid; Excalidraw; ESLint with typescript-eslint; TypeScript;
+SQLite) · Formatters (JSON Format — svelte-jsoneditor: text/tree/table, repair, sort, transform with JSONQuery/JMESPath/JSONPath/Lodash/JavaScript, JSON Schema validation, big numbers — SQL, XML, jq / JSONPath, minifier) · Diff (JSON side by side with highlighted differences and a change list, text/file, HTML against Word/Google Docs `.docx` paragraph by paragraph) ·
+Converters (SVG ↔ React / React Native, JSON ↔ YAML, JS object → JSON, JSON ↔ CSV, timestamp, number base, cron, chmod, JSON → types, cURL → code,
+SCSS → CSS, .env, px ↔ rem) · Encoders (Base64, URL, URL parser, HTML entities, JWT decode / sign / verify, certificates,
+protobuf) · Generators (hash and HMAC, bcrypt, QR code, JSON Schema, UUID, password, lorem ipsum) · Text (regex tester, case
+converter, Markdown preview, Unicode inspector, slug and Vietnamese diacritics) · Design (CSS playground, contrast checker, code
+screenshot, SVG optimizer, app icons, photo metadata, colour converter, PNG tint tester, image converter SVG/PNG/JPEG/WebP/GIF/BMP/TIFF/ICO, batch image resize) · System, macOS (network info, port
 inspector, DNS switcher with Google / Cloudflare / DNSPod / custom presets, network throttle slow / medium / fast,
-/etc/hosts editor) · Network, online (WHOIS, DNS lookup, IP info, npm, currency, GitLab pipelines & merge requests,
+/etc/hosts editor) · Network (subnet calculator, HTTP status codes; online: WHOIS, DNS lookup, IP info, npm, currency, GitLab pipelines & merge requests,
 ping & traceroute, speed test).
 
 ## Using it
@@ -132,6 +134,9 @@ DevKit works fully offline either way.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+Built on open source, among others: CodeMirror, ESLint, typescript-eslint, TypeScript, Prettier, Mermaid, Excalidraw,
+quicktype, jq, SQLite (sql.js), Sass, Terser, SVGO, protobuf.js, ExifReader (MPL-2.0, unmodified). Each keeps its own license.
 
 ---
 

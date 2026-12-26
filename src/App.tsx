@@ -314,7 +314,7 @@ function Shell() {
       } else if (key === "," && !menuOwnsKeys) {
         e.preventDefault();
         openSettings();
-      } else if (!isWeb && key === "d" && activeId) {
+      } else if (!isWeb && key === "d" && activeId && !e.defaultPrevented) {
         e.preventDefault();
         toggleFavorite(activeId);
       }

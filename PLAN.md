@@ -73,8 +73,8 @@ Additional DevToys-class tools:
 
 ## Non-Goals
 
-- **No accounts and no telemetry.** Online tools (v1.5+) only call public APIs to
-  perform the user's explicit lookup — nothing is reported back about usage.
+- **No accounts.** Usage analytics (which tools are opened, never their content) can be switched off. Online tools (v1.5+) only call public APIs to
+  perform the user's explicit lookup.
 - v1 tools stay fully local; online tools are clearly badged and isolated.
 - No cloud sync of inputs/history.
 - Prefer free, keyless APIs. Paid/keyed providers only as opt-in via settings (v2+).

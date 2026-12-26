@@ -171,8 +171,53 @@ function walk(dir: string, base = ""): string[] {
   );
 }
 
+/**
+ * Files only a `*.heavy.ts(x)` module needs (Mermaid, Excalidraw, ESLint…): stored for offline use when they are first
+ * loaded, instead of making every visitor download 20 MB. Everything reachable without passing through one is light.
+ */
+export function heavyFiles(): { plugin: Plugin; list: () => Set<string> } {
+  const heavy = new Set<string>();
+  return {
+    list: () => heavy,
+    plugin: {
+      name: "devkit-heavy-files",
+      apply: "build",
+      generateBundle(_o, bundle) {
+        const light = new Set<string>();
+        const visit = (name: string) => {
+          const c = bundle[name];
+          if (!c || light.has(name)) return;
+          light.add(name);
+          if (c.type !== "chunk") return;
+          const meta = (c as { viteMetadata?: { importedCss: Set<string>; importedAssets: Set<string> } }).viteMetadata;
+          [...c.imports, ...(meta?.importedCss ?? []), ...(meta?.importedAssets ?? [])].forEach(visit);
+          for (const d of c.dynamicImports) {
+            const target = bundle[d];
+            if (target?.type === "chunk" && target.moduleIds.some((m) => /\.heavy\.tsx?$/.test(m))) continue;
+            visit(d);
+          }
+        };
+        for (const c of Object.values(bundle)) if (c.type === "chunk" && c.isEntry) visit(c.fileName);
+        const reachable = new Set<string>();
+        const all = (name: string) => {
+          const c = bundle[name];
+          if (!c || reachable.has(name)) return;
+          reachable.add(name);
+          if (c.type !== "chunk") return;
+          const meta = (c as { viteMetadata?: { importedCss: Set<string>; importedAssets: Set<string> } }).viteMetadata;
+          [...c.imports, ...c.dynamicImports, ...(meta?.importedCss ?? []), ...(meta?.importedAssets ?? [])].forEach(all);
+        };
+        for (const c of Object.values(bundle)) if (c.type === "chunk" && c.isEntry) all(c.fileName);
+        for (const f of reachable) if (!light.has(f)) heavy.add(f);
+        // Workers are bundled apart and arrive as plain files; so do assets only Excalidraw's stylesheet names.
+        for (const f of Object.keys(bundle)) if (/\.heavy-|\.worker-|\.chunk-|subset-/.test(f)) heavy.add(f);
+      },
+    },
+  };
+}
+
 /** After the bundle: one HTML page per tool (own title and link preview), manifest, headers, sitemap, service worker. */
-export function sitePages(root: string, out: string): Plugin {
+export function sitePages(root: string, out: string, heavy: () => Set<string>): Plugin {
   return {
     name: "devkit-site-pages",
     apply: "build",
@@ -181,7 +226,10 @@ export function sitePages(root: string, out: string): Plugin {
       const write = (name: string, text: string) => writeFileSync(join(dir, name), text);
       const html = readFileSync(join(dir, "index.html"), "utf8");
       const tools = toolMeta(root);
-      const files = walk(dir).filter((f) => f !== "index.html");
+      const isHeavy = (f: string) => heavy().has(f) || f.startsWith("excalidraw/") || f.endsWith(".woff2") || f.endsWith(".ttf");
+      const all = walk(dir).filter((f) => f !== "index.html");
+      const files = all.filter((f) => !isHeavy(f));
+      const later = all.filter(isHeavy).map((f) => `/${f}`);
       const home = page(html, "/", TITLE, DESCRIPTION);
       write("index.html", home);
       for (const t of tools) write(`${t.id}.html`, page(html, `/${t.id}`, `${t.name} · DevKit`, t.description));
@@ -196,9 +244,9 @@ export function sitePages(root: string, out: string): Plugin {
           .join("\n")}\n</urlset>\n`,
       );
       const list = ["/", "/manifest.webmanifest", ...files.map((f) => `/${f}`)];
-      const version = createHash("sha256").update(home).update(list.join()).digest("hex").slice(0, 12);
+      const version = createHash("sha256").update(home).update([...list, ...later].join()).digest("hex").slice(0, 12);
       const sw = readFileSync(join(root, "web/sw.js"), "utf8");
-      write("sw.js", sw.replace('"__VERSION__"', JSON.stringify(version)).replace('["__FILES__"]', JSON.stringify(list)));
+      write("sw.js", sw.replace('"__VERSION__"', JSON.stringify(version)).replace('["__FILES__"]', JSON.stringify(list)).replace('["__LATER__"]', JSON.stringify(later)));
     },
   };
 }

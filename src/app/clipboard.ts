@@ -69,6 +69,8 @@ export function detectClipboard(raw: string): ClipboardSuggestion[] {
   const add = (toolId: string, label: string, mode?: string) => out.push(mode ? { toolId, label, mode } : { toolId, label });
 
   if (JWT.test(s) && base64urlJson(s.split(".")[0])) add("jwt-decode", "JWT");
+  else if (/^(\$\s+)?curl(\.exe)?\s/.test(s)) add("curl-to-code", "curl command");
+  else if (/^-----BEGIN (NEW )?CERTIFICATE( REQUEST)?-----/.test(s)) add("x509", "Certificate");
   else if (isJson(s)) {
     add("json-format", "JSON");
     add("json-yaml", "JSON", "to-yaml");
