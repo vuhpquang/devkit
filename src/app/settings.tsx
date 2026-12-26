@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { ToolDef } from "../tools/types";
-import { isWeb } from "../lib/platform";
+import { isWeb, toolRunsHere } from "../lib/platform";
 import { EditorDefaults } from "../lib/ui/CodeEditor";
 import { RememberInput, clearSavedInput } from "../lib/saved";
 import { clearDocs } from "../lib/docs";
@@ -83,13 +83,14 @@ export function parseSettings(raw: string | null): Settings {
 
 /** Whether a tool appears in the sidebar and on the home grid. */
 export function isToolVisible(tool: ToolDef, s: Settings): boolean {
+  if (!isWeb && !toolRunsHere(tool)) return false;
   if (tool.online && !s.showOnlineTools) return false;
   return !s.hiddenTools.includes(tool.id);
 }
 
 /** Whether ⌘K offers a tool: hidden tools stay findable, switched-off online tools don't. */
 export function isToolSearchable(tool: ToolDef, s: Settings): boolean {
-  return !(tool.online && !s.showOnlineTools);
+  return (isWeb || toolRunsHere(tool)) && !(tool.online && !s.showOnlineTools);
 }
 
 /** Toggle button / ⌘E: a visible sidebar collapses, a collapsed or auto-hiding one gets pinned. */

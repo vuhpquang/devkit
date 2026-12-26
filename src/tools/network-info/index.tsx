@@ -219,5 +219,6 @@ export const tool: ToolDef = {
   icon: Network,
   keywords: ["network", "ip", "ifconfig", "interface", "gateway", "dns", "mac address", "wifi", "ssid", "local ip"],
   appOnly: true,
+  macOnly: true,
   component: NetworkInfo,
 };

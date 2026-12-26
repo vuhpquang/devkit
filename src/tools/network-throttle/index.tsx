@@ -232,5 +232,6 @@ export const tool: ToolDef = {
   icon: Snail,
   keywords: ["throttle", "slow", "network", "link conditioner", "3g", "4g", "latency", "bandwidth", "packet loss", "simulate"],
   appOnly: true,
+  macOnly: true,
   component: NetworkThrottle,
 };

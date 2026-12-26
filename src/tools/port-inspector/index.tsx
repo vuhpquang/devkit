@@ -262,5 +262,6 @@ export const tool: ToolDef = {
   icon: PlugZap,
   keywords: ["port", "lsof", "listen", "kill", "process", "in use", "eaddrinuse", "address already in use", "pid"],
   appOnly: true,
+  macOnly: true,
   component: PortInspector,
 };

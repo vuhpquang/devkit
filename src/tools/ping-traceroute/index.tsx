@@ -300,5 +300,6 @@ export const tool: ToolDef = {
   keywords: ["ping", "traceroute", "latency", "packet loss", "route", "hops", "icmp", "network"],
   online: true,
   appOnly: true,
+  macOnly: true,
   component: PingTraceroute,
 };

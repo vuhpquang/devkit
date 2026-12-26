@@ -4,23 +4,33 @@
  */
 export const isWeb: boolean = __WEB__;
 
-const isApple = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+/** An Apple machine (the Mac app, or a browser on a Mac / iPhone / iPad). */
+export const isApple = (): boolean =>
+  typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
 
-/** "⌘K" as this keyboard names it: unchanged on Apple devices and in the app, "Ctrl+K" on the web elsewhere. */
-export function shortcut(text: string, apple = !isWeb || isApple()): string {
+/** "⌘K" as this keyboard names it: unchanged on Apple devices, "Ctrl+K" on Windows and Linux (app or web). */
+export function shortcut(text: string, apple = isApple()): string {
   if (apple) return text;
   return text.replace(/⌘/g, "Ctrl+").replace(/⌥/g, "Alt+").replace(/⇧/g, "Shift+").replace(/⌃/g, "Ctrl+").replace(/\+(?=$|[\s)])/g, "");
 }
 
 type Mods = Pick<KeyboardEvent, "metaKey" | "ctrlKey" | "altKey" | "shiftKey">;
 
-/** Only the main modifier is down: ⌘, or Ctrl on the web away from Apple devices. */
-export function onlyMod(e: Mods, apple = !isWeb || isApple()): boolean {
+/** Only the main modifier is down: ⌘ on a Mac, Ctrl elsewhere. */
+export function onlyMod(e: Mods, apple = isApple()): boolean {
   return (apple ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) && !e.altKey && !e.shiftKey;
 }
 
 /** Only ⌥ / Alt is down. The web uses it for favorites, since browsers keep ⌘1…⌘9 and ⌘D for themselves. */
 export const onlyAlt = (e: Mods): boolean => e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey;
 
-/** The modifier in front of the favorite keys (0…9 and D). */
-export const FAVORITE_MOD = isWeb ? "⌥" : "⌘";
+/** The modifier in front of the favorite keys (0…9 and D): ⌥ on the web and off Apple, ⌘ in the Mac app. */
+export const FAVORITE_MOD = isWeb || !isApple() ? "⌥" : "⌘";
+
+/**
+ * Whether a tool can run on this machine's OS. Tools that drive macOS itself (networksetup, pf, /etc/hosts, lsof and
+ * ping paths) need a Mac. The web keeps them listed with a Mac badge (`appOnly`), so callers check `isWeb` first.
+ */
+export function toolRunsHere(tool: { macOnly?: boolean }, mac: boolean = isApple()): boolean {
+  return mac || !tool.macOnly;
+}

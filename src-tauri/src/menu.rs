@@ -3,7 +3,7 @@
 //! frontend as a `menu` event carrying the item id; the predefined ones (Edit, Window) are handled by
 //! macOS, which is what keeps ⌘C / ⌘V / ⌘Z working inside the webview.
 
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Runtime};
 
 /// Ids the frontend listens for (`src/app/menuEvents.ts`).
@@ -25,25 +25,26 @@ fn item<R: Runtime>(app: &AppHandle<R>, id: &str) -> tauri::Result<MenuItem<R>> 
 
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let sep = || PredefinedMenuItem::separator(app);
-    let app_menu = Submenu::with_items(
-        app,
-        "DevKit",
-        true,
-        &[
-            &item(app, "about")?,
-            &item(app, "check-updates")?,
-            &sep()?,
-            &item(app, "settings")?,
-            &sep()?,
-            &PredefinedMenuItem::services(app, None)?,
-            &sep()?,
-            &PredefinedMenuItem::hide(app, Some("Hide DevKit"))?,
-            &PredefinedMenuItem::hide_others(app, None)?,
-            &PredefinedMenuItem::show_all(app, None)?,
-            &sep()?,
-            &PredefinedMenuItem::quit(app, Some("Quit DevKit"))?,
-        ],
-    )?;
+    // Services / Hide / Show All are macOS conventions; Windows and Linux get the menu without them.
+    let (about, check, settings, quit) = (
+        item(app, "about")?,
+        item(app, "check-updates")?,
+        item(app, "settings")?,
+        PredefinedMenuItem::quit(app, Some("Quit DevKit"))?,
+    );
+    let (s1, s2, s3, s4) = (sep()?, sep()?, sep()?, sep()?);
+    #[cfg(target_os = "macos")]
+    let (services, hide, hide_others, show_all) = (
+        PredefinedMenuItem::services(app, None)?,
+        PredefinedMenuItem::hide(app, Some("Hide DevKit"))?,
+        PredefinedMenuItem::hide_others(app, None)?,
+        PredefinedMenuItem::show_all(app, None)?,
+    );
+    let mut app_items: Vec<&dyn IsMenuItem<R>> = vec![&about, &check, &s1, &settings, &s2];
+    #[cfg(target_os = "macos")]
+    app_items.extend([&services as &dyn IsMenuItem<R>, &s3, &hide, &hide_others, &show_all, &s4]);
+    app_items.push(&quit);
+    let app_menu = Submenu::with_items(app, "DevKit", true, &app_items)?;
     let edit = Submenu::with_items(
         app,
         "Edit",

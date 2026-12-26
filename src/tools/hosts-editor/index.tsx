@@ -181,5 +181,6 @@ export const tool: ToolDef = {
   icon: ScrollText,
   keywords: ["hosts", "/etc/hosts", "domain", "local", "dns", "redirect", "block"],
   appOnly: true,
+  macOnly: true,
   component: HostsEditor,
 };

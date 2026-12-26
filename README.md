@@ -59,6 +59,11 @@ npm run tauri build
 Output bundles are written to `src-tauri/target/release/bundle/` (e.g. `.dmg`/`.app`
 on macOS, `.msi`/`.exe` on Windows, `.deb`/`.AppImage` on Linux).
 
+Windows and Linux bundles are built by the manual workflow `.github/workflows/desktop-build.yml` (Actions → Run
+workflow): it uploads `.msi`/`.exe` and `.deb`/`.AppImage` as run artifacts and publishes nothing. The Windows
+installer is not code-signed yet, so SmartScreen warns on first run. On Windows and Linux the macOS-only tools
+(Network Info, Port Inspector, DNS Switcher, Network Throttle, Hosts File, Ping & Traceroute) are hidden.
+
 ## Release (macOS)
 
 `INSTALL=1 scripts/release.sh X.Y.Z notes.md` builds a signed `DevKit-X.Y.Z.zip` and publishes it as a

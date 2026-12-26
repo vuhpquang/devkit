@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { onlyMod, shortcut } from "./platform";
+import { onlyMod, shortcut, toolRunsHere } from "./platform";
 
 describe("platform", () => {
   it("names shortcuts for the keyboard at hand", () => {
@@ -16,5 +16,11 @@ describe("platform", () => {
     expect(onlyMod(e, true)).toBe(false);
     expect(onlyMod(e, false)).toBe(true);
     expect(onlyMod({ ...e, shiftKey: true }, false)).toBe(false);
+  });
+  it("shows Ctrl and keeps the macOS-only tools on Apple devices alone", () => {
+    expect(shortcut("Find (⌘K)", false)).toBe("Find (Ctrl+K)");
+    expect(toolRunsHere({ macOnly: true }, true)).toBe(true);
+    expect(toolRunsHere({ macOnly: true }, false)).toBe(false);
+    expect(toolRunsHere({}, false)).toBe(true);
   });
 });

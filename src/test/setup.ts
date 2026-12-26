@@ -1,5 +1,9 @@
 import "@testing-library/jest-dom";
 
+// The Mac app is the reference: shortcuts read ⌘ and the macOS-only tools are listed, as on the owner's Mac.
+// Tests of Windows/Linux labels pass `apple = false` explicitly.
+Object.defineProperty(navigator, "platform", { value: "MacIntel", configurable: true });
+
 // jsdom doesn't implement matchMedia; the theme provider relies on it.
 if (!window.matchMedia) {
   Object.defineProperty(window, "matchMedia", {

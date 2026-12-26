@@ -2,15 +2,15 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Info, LayoutGrid, RefreshCw, Search, SlidersHorizontal, Type, type LucideIcon } from "lucide-react";
 import { tools, CATEGORY_ORDER } from "../tools/registry";
 import { Badge, Button, IconTile, Segmented, Select, Switch, TextInput, cx } from "../lib/ui";
-import { isWeb, shortcut } from "../lib/platform";
+import { isWeb, shortcut, toolRunsHere } from "../lib/platform";
 import { AboutContent, GetMacAppButton, Sheet, UpdateActionButton, UpdateStatusLabel } from "./About";
 import { ReleaseNotes } from "./WhatsNew";
-import { FONT_SIZES, useSettings, type SidebarMode, type Startup } from "./settings";
+import { FONT_SIZES, isToolVisible, useSettings, type SidebarMode, type Startup } from "./settings";
 import { useTheme, type Theme } from "./theme";
 import { useUpdater } from "./updater";
 import { noteBlocks } from "./updates";
 import { searchTools } from "./search";
-import { useShortcutStatus } from "./launcher";
+import { LAUNCHER_LABEL, useShortcutStatus } from "./launcher";
 
 export type PaneId = "general" | "tools" | "editor" | "updates" | "about";
 
@@ -55,12 +55,12 @@ export const SHARE_USAGE_FOOTNOTE =
 export const SHARE_USAGE_FOOTNOTE_WEB =
   "Sends page views and the tools you open to pulse.vuhpquang.com, without cookies. Nothing you type or paste, and no IP address is stored.";
 
-/** Under the ⌥Space switch: why it isn't working, when it isn't. */
+/** Under the launcher switch: why it isn't working, when it isn't. */
 function ShortcutHint() {
   const status = useShortcutStatus();
   if (status.kind === "browser") return <>Works in the DevKit app, not in a browser.</>;
   if (status.kind === "error")
-    return <span className="text-danger">⌥Space is taken by another app. Free it there, then turn this off and on.</span>;
+    return <span className="text-danger">{LAUNCHER_LABEL} is taken by another app. Free it there, then turn this off and on.</span>;
   return null;
 }
 
@@ -121,10 +121,10 @@ function GeneralPane() {
         )}
       </Section>
       {!isWeb && (
-      <Section title="Launcher" footer="⌥Space shows a search box over any app: type, pick a tool with ↑ ↓ and press ↵.">
-        <Row label="Open DevKit with ⌥Space" hint={<ShortcutHint />}>
+      <Section title="Launcher" footer={`${LAUNCHER_LABEL} shows a search box over any app: type, pick a tool with ↑ ↓ and press ↵.`}>
+        <Row label={`Open DevKit with ${LAUNCHER_LABEL}`} hint={<ShortcutHint />}>
           <Switch
-            label="Open DevKit with ⌥Space"
+            label={`Open DevKit with ${LAUNCHER_LABEL}`}
             checked={settings.globalShortcut}
             onChange={(globalShortcut) => update({ globalShortcut })}
           />
@@ -166,9 +166,9 @@ function GeneralPane() {
 function ToolsPane() {
   const { settings, update } = useSettings();
   const [q, setQ] = useState("");
-  const list = useMemo(() => searchTools(tools, q), [q]);
+  const list = useMemo(() => searchTools(tools.filter((t) => isWeb || toolRunsHere(t)), q), [q]);
   const hidden = new Set(settings.hiddenTools);
-  const shownCount = tools.filter((t) => !hidden.has(t.id) && (settings.showOnlineTools || !t.online)).length;
+  const shownCount = tools.filter((t) => isToolVisible(t, settings)).length;
   const setHidden = (id: string, hide: boolean) =>
     update({ hiddenTools: hide ? [...settings.hiddenTools.filter((x) => x !== id), id] : settings.hiddenTools.filter((x) => x !== id) });
 

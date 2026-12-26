@@ -59,6 +59,17 @@ Same `src/`, built with `vite --mode web`, which sets `__WEB__`; read it as `isW
 - Usage: Pulse's `s.js`, source `devkit-web`; the Settings switch sets `window.pulseOff`.
 - Deploying the web version is separate from an app release; do both when a change is for both.
 
+## Platforms
+
+- macOS: the release (`scripts/release.sh`, App Depot). Windows and Linux: `.github/workflows/desktop-build.yml`
+  (manual; artifacts only, no release, no App Depot). Verify a Windows/Linux change there, not on the Mac.
+- `macOnly: true` on a `ToolDef` hides the tool in the Windows/Linux apps (`toolRunsHere` in `src/lib/platform.ts`).
+  The web keeps it listed with a Mac badge (`appOnly`). Use `macOnly` for anything that calls macOS paths or tools.
+- `isApple()` decides ⌘ vs Ctrl labels and the launcher key (`LAUNCHER_SHORTCUT` in `src/app/launcher.ts`: ⌥Space on a
+  Mac, Ctrl+Shift+Space elsewhere). Tests run with `navigator.platform` set to MacIntel (`src/test/setup.ts`).
+- Known gap: a few hard-coded "⌘" labels in JSX strings are still Mac-only text; use `shortcut()` for new ones.
+  Windows/Linux `ping`, `lsof` and network tools are not ported yet.
+
 ## System tools (macOS)
 
 Network Info, Port Inspector, DNS Switcher, Network Throttle, Hosts File and Ping & Traceroute call Rust commands

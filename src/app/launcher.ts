@@ -1,8 +1,14 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { inApp } from "./menuEvents";
+import { isApple } from "../lib/platform";
 
-/** The global shortcut that toggles the launcher (Tauri accelerator syntax). Shown as ⌥Space. */
-export const LAUNCHER_SHORTCUT = "Alt+Space";
+/**
+ * The global shortcut that toggles the launcher (Tauri accelerator syntax). ⌥Space on a Mac; on Windows and Linux
+ * Alt+Space is the window's system menu, so it is Ctrl+Shift+Space there.
+ */
+export const LAUNCHER_SHORTCUT = isApple() ? "Alt+Space" : "Ctrl+Shift+Space";
+/** The same shortcut as the user reads it, for labels. */
+export const LAUNCHER_LABEL = isApple() ? "⌥Space" : "Ctrl+Shift+Space";
 
 /** Events between the windows. */
 export const LAUNCHER_SHOW = "launcher:show";
