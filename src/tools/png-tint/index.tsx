@@ -5,6 +5,7 @@ import type { ToolDef } from "../types";
 import { Button, EmptyState, Notice, Panel, Segmented, TextInput, ToolBar, ToolPage, cx } from "../../lib/ui";
 import { PRESETS, SIZE_MAX, SIZE_MIN, clampSize, fileName, isImageUrl, isPng, normalizeHex, toPickerValue } from "./logic";
 import { useToolActive } from "../../lib/toolActive";
+import { shortcut } from "../../lib/platform";
 import { useSaved } from "../../lib/saved";
 
 type Bg = "checker" | "light" | "dark";
@@ -218,13 +219,13 @@ function PngTint() {
           }}
         />
         <form
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 min-w-0 max-w-full"
           onSubmit={(e) => {
             e.preventDefault();
             loadUrl();
           }}
         >
-          <TextInput aria-label="PNG URL" placeholder="or paste a PNG URL…" value={url} onChange={(e) => setUrl(e.target.value)} className="w-72" mono />
+          <TextInput aria-label="PNG URL" placeholder="or paste a PNG URL…" value={url} onChange={(e) => setUrl(e.target.value)} className="w-72 min-w-0 shrink" mono />
           <Button type="submit" disabled={!url.trim()}>
             Load
           </Button>
@@ -275,7 +276,7 @@ function PngTint() {
         title="Preview"
         meta={label || undefined}
         actions={
-          <div className="flex items-center gap-3 pr-1">
+          <div className="flex items-center gap-3 pr-1 max-[719px]:flex-wrap max-[719px]:gap-y-1">
             <label className="flex items-center gap-2 text-sm text-fg-muted">
               Size
               <input
@@ -329,7 +330,7 @@ function PngTint() {
             </div>
           ) : (
             <EmptyState icon={ImageUp} title="Drop a PNG here">
-              Or open one, paste an image (⌘V), load a URL, or try the Sample. The PNG's transparency becomes the shape; the
+              Or open one, paste an image ({shortcut("⌘V")}), load a URL, or try the Sample. The PNG's transparency becomes the shape; the
               tint colour fills it.
             </EmptyState>
           )}

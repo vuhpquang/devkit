@@ -3,6 +3,8 @@ import { AlertTriangle, ArrowDownCircle, CheckCircle2, X } from "lucide-react";
 import pkg from "../../package.json";
 import { Button, Spinner, cx } from "../lib/ui";
 import { openExternal } from "../lib/openExternal";
+import { isWeb } from "../lib/platform";
+import { MAC_APP_URL } from "./AppOnly";
 import { REPO } from "./updates";
 import { useUpdater, type UpdateState } from "./updater";
 
@@ -93,6 +95,14 @@ export function UpdateActionButton({ state, onCheck }: { state: UpdateState; onC
   );
 }
 
+export function GetMacAppButton() {
+  return (
+    <Button size="sm" onClick={() => openExternal(MAC_APP_URL)}>
+      Get the Mac app
+    </Button>
+  );
+}
+
 /* ---------------------------------------------------------------- About */
 
 /**
@@ -112,9 +122,18 @@ export function AboutContent({ onWhatsNew }: { onWhatsNew: () => void }) {
           Version {APP.version} ({APP.build})
         </p>
       </div>
-      <div className="mt-5 flex items-center gap-3 text-base max-w-full">
-        <UpdateStatusLabel state={state} />
-        <UpdateActionButton state={state} onCheck={() => void check(true)} />
+      <div className="mt-5 flex items-center justify-center flex-wrap gap-3 text-base max-w-full">
+        {isWeb ? (
+          <>
+            <span className="text-fg-muted">Web version, always up to date</span>
+            <GetMacAppButton />
+          </>
+        ) : (
+          <>
+            <UpdateStatusLabel state={state} />
+            <UpdateActionButton state={state} onCheck={() => void check(true)} />
+          </>
+        )}
       </div>
       <div className="mt-5 flex items-center gap-2">
         <Button size="sm" onClick={onWhatsNew}>
@@ -148,7 +167,7 @@ export function AuthorFooter() {
           {AUTHOR.name}
         </Link>
       </p>
-      <p className="flex items-center gap-2 whitespace-nowrap">
+      <p className="flex items-center justify-center flex-wrap gap-x-2 whitespace-nowrap">
         <Link href={AUTHOR.website}>vuhpquang.com</Link>
         <span className="text-fg-faint">·</span>
         <Link href={AUTHOR.github}>GitHub</Link>
@@ -192,7 +211,7 @@ export function Sheet({
         role="dialog"
         aria-modal
         aria-label={label}
-        className={cx("relative max-w-full max-h-full rounded-xl bg-surface border border-line shadow-pop dk-pop-in", className)}
+        className={cx("relative max-w-full max-h-full overflow-y-auto rounded-xl bg-surface border border-line shadow-pop dk-pop-in", className)}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <Button variant="ghost" size="sm" icon={X} label="Close" className="absolute top-2.5 right-2.5 z-10" onClick={onClose} />

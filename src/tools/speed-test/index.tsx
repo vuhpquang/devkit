@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Gauge, Play, Square, Timer } from "lucide-react";
-import { fetch } from "@tauri-apps/plugin-http";
+import { fetch } from "../../lib/http";
 import type { ToolDef } from "../types";
 import { Badge, Button, Notice, Spinner, ToolPage, cx } from "../../lib/ui";
 import {

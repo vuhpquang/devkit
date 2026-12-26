@@ -247,5 +247,6 @@ export const tool: ToolDef = {
   icon: GitMerge,
   keywords: ["gitlab", "pipeline", "ci", "merge request", "mr", "retry", "cancel", "review"],
   online: true,
+  appOnly: true,
   component: GitLab,
 };

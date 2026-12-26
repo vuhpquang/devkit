@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { OnClassName } from "vanilla-jsoneditor";
 import type { ToolDef } from "../types";
+import { useNarrow } from "../../lib/useNarrow";
 import { Badge, Button, Notice, Switch, ToolBar, ToolPage, cx } from "../../lib/ui";
 import { JsonEditorView, Mode, type EditorOptions, type JsonEditorHandle } from "../../lib/jsoneditor/JsonEditorView";
 import { openJsonFile, saveJsonFile } from "../../lib/jsoneditor/files";
@@ -177,6 +178,9 @@ function Pane({
   );
 }
 
+/** Each document on a phone, one above the other; the pair scrolls. */
+const STACKED = { flex: "0 0 auto", height: "min(60dvh, 420px)" };
+
 function Swatch({ className, label }: { className: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
@@ -193,6 +197,7 @@ const KIND: Record<Change["kind"], { text: string; tone: "accent" | "success" | 
 };
 
 function JsonDiff() {
+  const narrow = useNarrow();
   const [error, setError] = useState<string | null>(null);
   const remember = useRememberInput();
   const rememberRef = useRef(remember);
@@ -437,12 +442,12 @@ function JsonDiff() {
       </ToolBar>
       {error && <Notice>{error}</Notice>}
 
-      <div ref={mainRef} className="flex-1 min-h-0 flex">
+      <div ref={mainRef} className={cx("flex-1 min-h-0 flex", narrow && "flex-col overflow-y-auto")}>
         <Pane
           side="left"
           fileName={names.left}
-          hidden={split.kind === "collapsed-left"}
-          style={leftStyle}
+          hidden={!narrow && split.kind === "collapsed-left"}
+          style={narrow ? STACKED : leftStyle}
           editorRef={left}
           initial={initial.current.left}
           view={initial.current.views.left}
@@ -452,6 +457,19 @@ function JsonDiff() {
           onOpen={openInto("left")}
           onSave={saveFrom("left")}
         />
+        {narrow ? (
+          <div className="shrink-0 flex items-center gap-2 flex-wrap py-2 text-sm">
+            <Button size="sm" icon={ArrowUp} label="Copy modified to original" onClick={() => copy("right", "left")} />
+            <Button size="sm" icon={ArrowDown} label="Copy original to modified" onClick={() => copy("left", "right")} />
+            <label className="flex items-center gap-2 text-fg-muted ml-1">
+              <Switch label="Compare" checked={compareOn} onChange={setCompareOn} />
+              Compare
+            </label>
+            <p role="status" className={cx("tabular-nums", statusTone)}>
+              {statusText(status)}
+            </p>
+          </div>
+        ) : (
         <div
           role="separator"
           aria-orientation="vertical"
@@ -499,11 +517,12 @@ function JsonDiff() {
             </>
           )}
         </div>
+        )}
         <Pane
           side="right"
           fileName={names.right}
-          hidden={split.kind === "collapsed-right"}
-          style={{ flex: "1 1 0" }}
+          hidden={!narrow && split.kind === "collapsed-right"}
+          style={narrow ? STACKED : { flex: "1 1 0" }}
           editorRef={right}
           initial={initial.current.right}
           view={initial.current.views.right}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MapPin, Network } from "lucide-react";
 import type { ToolDef } from "../types";
 import { EmptyState, KeyValueList, LookupBar, Notice, Panel, ToolPage } from "../../lib/ui";
+import { isWeb } from "../../lib/platform";
 import { useSaved } from "../../lib/saved";
 import { ipLookup, type IpInfo as IpInfoData } from "./logic";
 
@@ -57,7 +58,7 @@ function IpInfo() {
       ) : (
         !error && (
           <EmptyState icon={MapPin} title={loading ? "Looking up…" : "Where is an IP address?"} className="flex-1">
-            {!loading && "Location, network and owner of any public IPv4 or IPv6 address, via ip-api.com."}
+            {!loading && `Location, network and owner of any public IPv4 or IPv6 address, via ${isWeb ? "ipwho.is" : "ip-api.com"}.`}
           </EmptyState>
         )
       )}

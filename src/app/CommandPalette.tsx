@@ -4,6 +4,8 @@ import { tools } from "../tools/registry";
 import type { ToolDef } from "../tools/types";
 import { Badge, cx, IconTile, Kbd, OnlineBadge } from "../lib/ui";
 import { readClipboardText } from "../lib/clipboard";
+import { isWeb } from "../lib/platform";
+import { MacAppBadge } from "./AppOnly";
 import { usePrefs } from "./prefs";
 import { searchTools } from "./search";
 import { isToolSearchable, isToolVisible, useSettings, type Settings } from "./settings";
@@ -175,7 +177,7 @@ export function PalettePanel({ onClose, onChoose, className }: Omit<Props, "open
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="text-base font-medium text-fg truncate">{r.item.tool.name}</span>
-                  {r.item.tool.online && <OnlineBadge />}
+                  {isWeb && r.item.tool.appOnly ? <MacAppBadge /> : r.item.tool.online && <OnlineBadge />}
                   {!isToolVisible(r.item.tool, settings) && <Badge>Hidden</Badge>}
                 </div>
                 <div className="text-sm text-fg-faint truncate">
@@ -187,7 +189,7 @@ export function PalettePanel({ onClose, onChoose, className }: Omit<Props, "open
                   <ClipboardPaste size={14} aria-label="From the clipboard" />
                 </span>
               ) : (
-                <span className="text-sm text-fg-faint shrink-0">{r.item.tool.category}</span>
+                <span className="text-sm text-fg-faint shrink-0 max-[719px]:hidden">{r.item.tool.category}</span>
               )}
               {r.index === active && <CornerDownLeft size={14} className="text-fg-faint shrink-0" aria-hidden />}
             </div>
@@ -195,7 +197,7 @@ export function PalettePanel({ onClose, onChoose, className }: Omit<Props, "open
         )}
       </div>
 
-      <div className="flex items-center gap-4 px-4 h-9 border-t border-line bg-surface-2/60 text-sm text-fg-faint">
+      <div className="flex items-center gap-4 px-4 h-9 max-[719px]:hidden border-t border-line bg-surface-2/60 text-sm text-fg-faint">
         <span className="flex items-center gap-1.5">
           <Kbd>↑</Kbd>
           <Kbd>↓</Kbd> to move

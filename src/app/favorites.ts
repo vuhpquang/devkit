@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { tools } from "../tools/registry";
 import type { ToolDef } from "../tools/types";
+import { isWeb, onlyAlt } from "../lib/platform";
 import { usePrefs } from "./prefs";
 import { isToolVisible, useSettings } from "./settings";
 
@@ -21,10 +22,10 @@ type KeyLike = Pick<KeyboardEvent, "metaKey" | "ctrlKey" | "altKey" | "shiftKey"
 
 /**
  * The digit of a ⌘0…⌘9 press (by physical key, so it works on any layout), otherwise null.
- * ⌘0 = All tools, ⌘1…⌘9 = the favorite at that position.
+ * ⌘0 = All tools, ⌘1…⌘9 = the favorite at that position. On the web ⌥0…⌥9: browsers use ⌘1…⌘9 for their tabs.
  */
 export function numberShortcut(e: KeyLike): number | null {
-  if (!e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return null;
+  if (isWeb ? !onlyAlt(e) : !e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return null;
   const m = /^Digit([0-9])$/.exec(e.code);
   return m ? Number(m[1]) : null;
 }
@@ -53,6 +54,7 @@ export const CMD_HOLD_MS = 0;
 /** True while ⌘ is held down (after `delay`). Another chord hides it, except ⌘0…⌘9. */
 export function useCmdHeld(delay = CMD_HOLD_MS): boolean {
   const [held, setHeld] = useState(false);
+  const key = isWeb ? "Alt" : "Meta";
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const reset = () => {
@@ -61,8 +63,8 @@ export function useCmdHeld(delay = CMD_HOLD_MS): boolean {
       setHeld(false);
     };
     const onDown = (e: KeyboardEvent) => {
-      if (e.key === "Meta") {
-        if (e.ctrlKey || e.altKey || e.shiftKey) return reset();
+      if (e.key === key) {
+        if (e.ctrlKey || e.shiftKey || (isWeb ? e.metaKey : e.altKey)) return reset();
         if (delay <= 0) setHeld(true);
         else if (timer === undefined) timer = setTimeout(() => setHeld(true), delay);
       } else if (numberShortcut(e) === null) {
@@ -70,7 +72,7 @@ export function useCmdHeld(delay = CMD_HOLD_MS): boolean {
       }
     };
     const onUp = (e: KeyboardEvent) => {
-      if (e.key === "Meta") reset();
+      if (e.key === key) reset();
     };
     window.addEventListener("keydown", onDown);
     window.addEventListener("keyup", onUp);
@@ -83,6 +85,6 @@ export function useCmdHeld(delay = CMD_HOLD_MS): boolean {
       window.removeEventListener("blur", reset);
       document.removeEventListener("visibilitychange", reset);
     };
-  }, [delay]);
+  }, [delay, key]);
   return held;
 }

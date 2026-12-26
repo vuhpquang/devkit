@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Globe, LayoutGrid, Search, Settings, Star, X } from "lucide-react";
+import { Globe, Laptop, LayoutGrid, Search, Settings, Star, X } from "lucide-react";
 import { tools, CATEGORY_ORDER } from "../tools/registry";
 import type { ToolDef } from "../tools/types";
 import { Button, cx, Kbd } from "../lib/ui";
+import { FAVORITE_MOD, isWeb, shortcut as keys } from "../lib/platform";
 import { ThemeSwitcher } from "./theme";
 import { usePrefs } from "./prefs";
 import { searchTools } from "./search";
@@ -60,7 +61,7 @@ function Item({ tool, active, onSelect, favoritesPosition, onMove, dragging, onP
           }
         }}
         aria-current={active ? "page" : undefined}
-        aria-keyshortcuts={[shortcut && `Meta+${shortcut}`, onMove && "Alt+ArrowUp Alt+ArrowDown"].filter(Boolean).join(" ") || undefined}
+        aria-keyshortcuts={[shortcut && `${isWeb ? "Alt" : "Meta"}+${shortcut}`, onMove && "Alt+ArrowUp Alt+ArrowDown"].filter(Boolean).join(" ") || undefined}
         className={cx(
           "w-full h-8 flex items-center gap-2.5 pl-2.5 pr-8 rounded-md text-left text-base transition-colors duration-75",
           "outline-none focus-visible:ring-2 focus-visible:ring-accent-ring",
@@ -76,9 +77,14 @@ function Item({ tool, active, onSelect, favoritesPosition, onMove, dragging, onP
         <span className="truncate flex-1">{tool.name}</span>
       </button>
       {shortcut !== undefined && showShortcut && (
-        <Kbd className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none">⌘{shortcut}</Kbd>
+        <Kbd className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none">{FAVORITE_MOD}{shortcut}</Kbd>
       )}
-      {tool.online && !showShortcut && (
+      {isWeb && tool.appOnly && !showShortcut && (
+        <span title="Needs the Mac app" className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none group-hover:opacity-0">
+          <Laptop size={12} className="text-fg-faint" aria-label="Needs the Mac app" />
+        </span>
+      )}
+      {tool.online && !(isWeb && tool.appOnly) && !showShortcut && (
         <span title="Uses the network" className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none group-hover:opacity-0">
           <Globe size={12} className="text-info opacity-80" aria-label="Online" />
         </span>
@@ -166,7 +172,8 @@ function useFavoriteDrag(list: ToolDef[], navRef: React.RefObject<HTMLElement | 
   }, [dragging, navRef]);
 
   const start = (e: React.PointerEvent, id: string) => {
-    if (e.button !== 0) return;
+    // A finger scrolls the list; dragging is for the mouse.
+    if (e.button !== 0 || e.pointerType === "touch") return;
     const sx = e.clientX;
     const sy = e.clientY;
     let moved = false;
@@ -306,6 +313,7 @@ function Section({ title, children, raw }: { title: string; children: React.Reac
 export function Sidebar({ activeId, onSelect, query, onQuery, onAbout, onSettings }: Props) {
   const { settings } = useSettings();
   const visible = tools.filter((t) => isToolVisible(t, settings));
+  const usable = visible.filter((t) => !(isWeb && t.appOnly));
   const favTools = useFavoriteTools();
   const cmdHeld = useCmdHeld();
   const navRef = useRef<HTMLElement>(null);
@@ -390,7 +398,7 @@ export function Sidebar({ activeId, onSelect, query, onQuery, onAbout, onSetting
               <button
                 type="button"
                 onClick={() => onSelect(null)}
-                aria-keyshortcuts="Meta+0"
+                aria-keyshortcuts={isWeb ? "Alt+0" : "Meta+0"}
                 aria-current={activeId === null ? "page" : undefined}
                 className={cx(
                   "w-full h-8 flex items-center gap-2.5 px-2.5 rounded-md text-base transition-colors duration-75",
@@ -401,9 +409,9 @@ export function Sidebar({ activeId, onSelect, query, onQuery, onAbout, onSetting
                 <LayoutGrid size={16} className={activeId === null ? "text-accent-text" : "text-fg-faint"} aria-hidden />
                 All tools
                 {cmdHeld ? (
-                  <Kbd className="ml-auto">⌘0</Kbd>
+                  <Kbd className="ml-auto">{FAVORITE_MOD}0</Kbd>
                 ) : (
-                  <span className="ml-auto text-sm text-fg-faint tabular-nums">{visible.length}</span>
+                  <span className="ml-auto text-sm text-fg-faint tabular-nums">{usable.length}</span>
                 )}
               </button>
             </div>
@@ -461,7 +469,7 @@ export function Sidebar({ activeId, onSelect, query, onQuery, onAbout, onSetting
         </button>
         <div className="flex-1" />
         <ThemeSwitcher />
-        <Button variant="ghost" size="sm" icon={Settings} label="Settings (⌘,)" onClick={onSettings} />
+        <Button variant="ghost" size="sm" icon={Settings} label={keys("Settings (⌘,)")} onClick={onSettings} />
       </div>
       {drag && dragTool && <DragGhost tool={dragTool} x={drag.x} y={drag.y} />}
     </aside>

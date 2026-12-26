@@ -261,5 +261,6 @@ export const tool: ToolDef = {
   description: "Which process is using a port, and stop it",
   icon: PlugZap,
   keywords: ["port", "lsof", "listen", "kill", "process", "in use", "eaddrinuse", "address already in use", "pid"],
+  appOnly: true,
   component: PortInspector,
 };

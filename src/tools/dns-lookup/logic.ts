@@ -1,4 +1,4 @@
-import { fetch } from "@tauri-apps/plugin-http";
+import { fetch } from "../../lib/http";
 
 export type DnsRecordType = "A" | "AAAA" | "MX" | "TXT" | "CNAME";
 

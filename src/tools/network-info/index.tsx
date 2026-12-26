@@ -218,5 +218,6 @@ export const tool: ToolDef = {
   description: "Local and public IP, gateway, DNS and every interface of this Mac",
   icon: Network,
   keywords: ["network", "ip", "ifconfig", "interface", "gateway", "dns", "mac address", "wifi", "ssid", "local ip"],
+  appOnly: true,
   component: NetworkInfo,
 };

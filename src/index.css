@@ -286,3 +286,27 @@ input[type="number"]::-webkit-outer-spin-button {
 .dk-hatch {
   background: repeating-linear-gradient(135deg, var(--surface-2) 0 5px, var(--surface-3) 5px 6px);
 }
+
+/* Web version: a page, so buttons and links get the hand cursor, touch screens see the hover-only stars, and iOS doesn't
+   zoom in on a focused field (it does below 16 px). */
+.web button:not(:disabled) {
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .web input,
+  .web select,
+  .web textarea,
+  .web .cm-content {
+    font-size: 16px;
+  }
+}
+@media (pointer: coarse) {
+  .web kbd {
+    display: none;
+  }
+}
+@media (hover: none) {
+  .web .group > button[aria-pressed] {
+    opacity: 1;
+  }
+}

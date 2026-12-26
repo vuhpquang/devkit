@@ -6,6 +6,7 @@ import { convertImage, formatBytes, imageInfo, type Converted, type Fit, type Im
 import { takeHandoff } from "../../app/handoff";
 import { CHECKER, pickImages, saveAll, saveFile, useBlobUrl, useImageInput, type ImageFile } from "../image-converter/files";
 import { deltaPercent } from "../image-converter/logic";
+import { shortcut } from "../../lib/platform";
 import { useSaved } from "../../lib/saved";
 import {
   DEFAULT_STATE,
@@ -270,7 +271,7 @@ function ImageResize() {
       >
         {rows.length === 0 ? (
           <EmptyState icon={Scaling} title="Drop images to resize">
-            Add several at once, from Open…, drag & drop or paste (⌘V). SVGs are rendered at the new size.
+            Add several at once, from Open…, drag & drop or paste ({shortcut("⌘V")}). SVGs are rendered at the new size.
           </EmptyState>
         ) : (
           <ul className="divide-y divide-line">
@@ -326,7 +327,7 @@ function ImageResize() {
 }
 
 export const tool: ToolDef = {
-  id: TOOL_ID,
+  id: "image-resize",
   name: "Image Resize",
   category: "Design",
   description: "Resize many images at once by width, height, box or percent",

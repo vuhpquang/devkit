@@ -1,3 +1,5 @@
+import { FAVORITE_MOD, isWeb, onlyMod } from "../lib/platform";
+
 /** Every keyboard shortcut DevKit has, for the ⌘/ sheet. Keep it in step with the handlers in App.tsx and Sidebar. */
 export interface ShortcutGroup {
   title: string;
@@ -5,13 +7,13 @@ export interface ShortcutGroup {
   items: { keys: string[][]; label: string; range?: boolean }[];
 }
 
-export const SHORTCUT_GROUPS: ShortcutGroup[] = [
+const ALL_GROUPS: ShortcutGroup[] = [
   {
     title: "Navigate",
     items: [
       { keys: [["⌘", "K"]], label: "Find a tool" },
-      { keys: [["⌘", "0"]], label: "All tools" },
-      { keys: [["⌘", "1"], ["⌘", "9"]], label: "Open favorite 1 to 9", range: true },
+      { keys: [[FAVORITE_MOD, "0"]], label: "All tools" },
+      { keys: [[FAVORITE_MOD, "1"], [FAVORITE_MOD, "9"]], label: "Open favorite 1 to 9", range: true },
       { keys: [["⌃", "Tab"], ["⌃", "⇧", "Tab"]], label: "Cycle favorites" },
       { keys: [["⌘", "["], ["⌘", "]"]], label: "Back / forward" },
       { keys: [["⌘", "E"], ["⌃", "⌘", "S"]], label: "Toggle sidebar" },
@@ -20,8 +22,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: "Favorites",
     items: [
-      { keys: [["⌘", "D"]], label: "Add or remove the open tool" },
-      { keys: [["⌘"]], label: "Show shortcut numbers" },
+      { keys: [[FAVORITE_MOD, "D"]], label: "Add or remove the open tool" },
+      { keys: [[FAVORITE_MOD]], label: "Show shortcut numbers" },
       { keys: [["⌥", "↑"], ["⌥", "↓"]], label: "Move the focused favorite" },
     ],
   },
@@ -47,15 +49,22 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   },
 ];
 
+/** Keys the browser owns, or that need the app. */
+const APP_ONLY = new Set(["Cycle favorites", "Back / forward", "Launcher, from any app", "Reload the open tab"]);
+
+export const SHORTCUT_GROUPS: ShortcutGroup[] = isWeb
+  ? ALL_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !APP_ONLY.has(i.label)) })).filter((g) => g.items.length)
+  : ALL_GROUPS;
+
 /**
  * ⌘E collapses / expands the sidebar (the View menu's accelerator in the app). ⌃⌘S, the older key, still works
  * and is always handled by the page. By physical key, so any layout works.
  */
 export const isSidebarKey = (e: Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">) =>
-  e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyE";
+  onlyMod(e) && e.code === "KeyE";
 export const isSidebarAliasKey = (e: Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">) =>
   e.metaKey && e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyS";
 
 /** ⌘/ (by physical key), otherwise false. */
 export const isShortcutsKey = (e: Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">) =>
-  e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "Slash";
+  onlyMod(e) && e.code === "Slash";

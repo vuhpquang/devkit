@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { NotInApp } from "./system";
+import { isWeb } from "./platform";
 import { inApp } from "../app/menuEvents";
 
 /** Formats DevKit can write (src-tauri/src/img.rs). */
@@ -59,6 +60,7 @@ function errorText(e: unknown): Error {
 
 /** Decode → resize → encode in Rust. The bytes go over IPC as a raw body, not JSON. */
 export async function convertImage(input: Uint8Array, options: ConvertOptions): Promise<Converted> {
+  if (isWeb) return (await import("./imageWeb")).convertImage(input, options);
   if (!inApp()) throw new NotInApp();
   try {
     const buf = await invoke<ArrayBuffer>("image_convert", input, { headers: { "x-devkit-options": JSON.stringify(options) } });
@@ -70,6 +72,7 @@ export async function convertImage(input: Uint8Array, options: ConvertOptions): 
 }
 
 export async function imageInfo(input: Uint8Array): Promise<ImageInfo> {
+  if (isWeb) return (await import("./imageWeb")).imageInfo(input);
   if (!inApp()) throw new NotInApp();
   try {
     return await invoke<ImageInfo>("image_info", input);

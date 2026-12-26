@@ -299,5 +299,6 @@ export const tool: ToolDef = {
   icon: Radar,
   keywords: ["ping", "traceroute", "latency", "packet loss", "route", "hops", "icmp", "network"],
   online: true,
+  appOnly: true,
   component: PingTraceroute,
 };

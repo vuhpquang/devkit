@@ -25,9 +25,13 @@ import { getToolById } from "./tools/registry";
 import type { ToolDef } from "./tools/types";
 import { Button, cx, IconTile, OnlineBadge } from "./lib/ui";
 import { openExternal } from "./lib/openExternal";
+import { FAVORITE_MOD, isWeb, onlyAlt, shortcut } from "./lib/platform";
+import { useNarrow } from "./lib/useNarrow";
+import { AppOnly, MacAppBadge } from "./app/AppOnly";
+import { ToolBoundary } from "./app/ToolBoundary";
 
-/** Room on the left of the title bar for the traffic lights + the sidebar button (overlay title bar). */
-const CHROME_LEFT = "pl-[188px]";
+/** Room on the left of the header: traffic lights + sidebar and ‹ › buttons in the app, the sidebar button on the web. */
+const CHROME_LEFT = isWeb ? "pl-[52px]" : "pl-[188px]";
 
 function ToolHeader({
   tool,
@@ -61,7 +65,7 @@ function ToolHeader({
               {tool.description}
             </p>
           </div>
-          {tool.online && <OnlineBadge />}
+          <span className="contents max-[719px]:hidden">{isWeb && tool.appOnly ? <MacAppBadge /> : tool.online && <OnlineBadge />}</span>
         </>
       ) : (
         <h1 data-tauri-drag-region className="text-md font-semibold text-fg">
@@ -73,14 +77,15 @@ function ToolHeader({
         <Button
           variant="ghost"
           icon={Star}
-          label={fav ? "Remove from favorites (⌘D)" : "Add to favorites (⌘D)"}
+          label={shortcut(`${fav ? "Remove from" : "Add to"} favorites (${FAVORITE_MOD}D)`)}
           aria-pressed={fav}
           className={cx(fav && "!text-accent [&_svg]:fill-accent")}
           onClick={() => toggleFavorite(tool.id)}
         />
       )}
-      <Button variant="ghost" icon={Search} label="Find a tool (⌘K)" onClick={onSearch} />
-      <Button variant="ghost" icon={SettingsIcon} label="Settings (⌘,)" onClick={onSettings} />
+      <Button variant="ghost" icon={Search} label={shortcut("Find a tool (⌘K)")} onClick={onSearch} />
+      {/* On a phone the drawer has Settings; the tool's name needs the room. */}
+      <Button variant="ghost" icon={SettingsIcon} label={shortcut("Settings (⌘,)")} onClick={onSettings} className="max-[719px]:hidden" />
     </header>
   );
 }
@@ -150,7 +155,9 @@ function Shell() {
   const [settingsPane, setSettingsPane] = useState<PaneId | null>(null);
   const active = activeId ? getToolById(activeId) : undefined;
   const alive = useKeepAlive(active?.id ?? null);
-  const mode = settings.sidebar;
+  const narrow = useNarrow();
+  const [drawer, setDrawer] = useState(false);
+  const mode = narrow ? "hidden" : settings.sidebar;
   const auto = useAutoHide(mode === "autohide");
 
   const [history, setHistory] = useState(() => startHistory(activeId));
@@ -159,6 +166,7 @@ function Shell() {
       setActiveId(id);
       if (id) markUsed(id);
       auto.hideNow();
+      setDrawer(false);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [setActiveId, markUsed],
@@ -203,16 +211,16 @@ function Shell() {
   );
   useLauncher(settings.globalShortcut, openFromLauncher);
 
-  const toggleSidebar = useCallback(() => update({ sidebar: toggledSidebar(mode) }), [update, mode]);
+  const toggleSidebar = useCallback(() => (narrow ? setDrawer((v) => !v) : update({ sidebar: toggledSidebar(mode) })), [update, mode, narrow]);
   const openSettings = useCallback((pane: PaneId = "general") => setSettingsPane(pane), []);
 
   // Usage analytics (Pulse): the switch goes to Rust, and each opened tool is one `feature_opened`.
   usePulseSettings(settings.shareUsage, APP.build);
   useToolOpenedEvent(active?.id ?? null, settings.shareUsage);
 
-  // What's New: once per new version, after an update (app-shell's `.automatic`).
+  // What's New: once per new version, after an update (app-shell's `.automatic`). The web version is never "updated".
   useEffect(() => {
-    if (checkWhatsNew(APP.version)) setWhatsNewOpen(true);
+    if (!isWeb && checkWhatsNew(APP.version)) setWhatsNewOpen(true);
   }, []);
 
   const runMenu = useCallback(
@@ -293,6 +301,11 @@ function Shell() {
         }
         return;
       }
+      if (isWeb && e.code === "KeyD" && onlyAlt(e) && activeId) {
+        e.preventDefault();
+        toggleFavorite(activeId);
+        return;
+      }
       const mod = e.metaKey || e.ctrlKey;
       if (!mod || e.altKey) return;
       if (key === "k" && !menuOwnsKeys) {
@@ -301,7 +314,7 @@ function Shell() {
       } else if (key === "," && !menuOwnsKeys) {
         e.preventDefault();
         openSettings();
-      } else if (key === "d" && activeId) {
+      } else if (!isWeb && key === "d" && activeId) {
         e.preventDefault();
         toggleFavorite(activeId);
       }
@@ -313,7 +326,9 @@ function Shell() {
   // Navigation keys, in the capture phase so an editor can't take them first (tools focus their editor on open,
   // and CodeMirror would indent on ⌘[ / ⌘]; Tab / Shift+Tab still indent there).
   // ⌘[ / ⌘] = back / forward; Ctrl+Tab / Ctrl+Shift+Tab cycle the favorites like browser tabs.
+  // The browser has its own keys for both, so the web version leaves them alone.
   useEffect(() => {
+    if (isWeb) return;
     const onKey = (e: KeyboardEvent) => {
       const back = historyKey(e);
       if (back !== null) {
@@ -345,13 +360,19 @@ function Shell() {
       onSelect={select}
       query={query}
       onQuery={setQuery}
-      onAbout={() => setAboutOpen(true)}
-      onSettings={() => openSettings()}
+      onAbout={() => {
+        setDrawer(false);
+        setAboutOpen(true);
+      }}
+      onSettings={() => {
+        setDrawer(false);
+        openSettings();
+      }}
     />
   );
 
   return (
-    <div className="relative flex h-screen bg-canvas text-fg">
+    <div className="relative flex h-dvh bg-canvas text-fg">
       {mode === "shown" && sidebar}
 
       {mode === "autohide" && (
@@ -370,23 +391,35 @@ function Shell() {
         </>
       )}
 
+      {narrow && drawer && (
+        <div className="fixed inset-0 z-40 bg-scrim dk-fade-in" onClick={() => setDrawer(false)}>
+          <div className="h-full w-fit flex shadow-pop" onClick={(e) => e.stopPropagation()}>
+            {sidebar}
+          </div>
+        </div>
+      )}
+
       {/* Sit right of the traffic lights in every mode, like Finder or Safari. */}
-      <div className="fixed top-[12px] left-[80px] z-[45] flex items-center">
+      <div className={cx("fixed z-[45] flex items-center", isWeb ? "top-[10px] left-[12px]" : "top-[12px] left-[80px]")}>
         <Button
           variant="ghost"
           icon={PanelLeft}
-          label={mode === "shown" ? "Hide sidebar (⌘E)" : "Show sidebar (⌘E)"}
+          label={shortcut(mode === "shown" || drawer ? "Hide sidebar (⌘E)" : "Show sidebar (⌘E)")}
           onClick={toggleSidebar}
           onMouseEnter={mode === "autohide" ? auto.show : undefined}
         />
-        <Button variant="ghost" icon={ChevronLeft} label="Back (⌘[)" disabled={history.index === 0} onClick={() => go(-1)} />
-        <Button
-          variant="ghost"
-          icon={ChevronRight}
-          label="Forward (⌘])"
-          disabled={history.index === history.entries.length - 1}
-          onClick={() => go(1)}
-        />
+        {!isWeb && (
+          <>
+            <Button variant="ghost" icon={ChevronLeft} label="Back (⌘[)" disabled={history.index === 0} onClick={() => go(-1)} />
+            <Button
+              variant="ghost"
+              icon={ChevronRight}
+              label="Forward (⌘])"
+              disabled={history.index === history.entries.length - 1}
+              onClick={() => go(1)}
+            />
+          </>
+        )}
       </div>
 
       <main className="flex-1 min-w-0 flex flex-col">
@@ -406,7 +439,7 @@ function Shell() {
               <div key={`${id}:${handoffs[id] ?? 0}`} className="h-full" hidden={!on} inert={!on}>
                 <ToolIdContext.Provider value={id}>
                   <ToolActiveContext.Provider value={on}>
-                    <Tool />
+                    {isWeb && tool.appOnly ? <AppOnly tool={tool} /> : isWeb ? <ToolBoundary><Tool /></ToolBoundary> : <Tool />}
                   </ToolActiveContext.Provider>
                 </ToolIdContext.Provider>
               </div>

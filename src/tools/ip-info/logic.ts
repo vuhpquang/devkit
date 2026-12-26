@@ -1,4 +1,5 @@
-import { fetch } from "@tauri-apps/plugin-http";
+import { fetch } from "../../lib/http";
+import { isWeb } from "../../lib/platform";
 
 export interface IpInfo {
   ip: string;
@@ -32,10 +33,55 @@ interface IpApiResponse {
   timezone?: string;
 }
 
+interface IpWhoIsResponse {
+  success?: boolean;
+  message?: string;
+  ip?: string;
+  country?: string;
+  country_code?: string;
+  region?: string;
+  city?: string;
+  latitude?: number;
+  longitude?: number;
+  connection?: { asn?: number; org?: string; isp?: string };
+  timezone?: { id?: string };
+}
+
+/** The web version: ip-api.com's free API is http only, which an https page can't call, so it uses ipwho.is. */
+export async function ipLookupWeb(ipOrEmpty: string): Promise<IpInfo> {
+  const q = ipOrEmpty.trim();
+  const self = ["", "my", "me"].includes(q.toLowerCase());
+  let res: Response;
+  try {
+    res = await fetch(`https://ipwho.is/${self ? "" : encodeURIComponent(q)}`);
+  } catch (e) {
+    throw new Error(`Network error while contacting ipwho.is: ${(e as Error).message}`);
+  }
+  if (res.status === 429) throw new Error("ipwho.is is rate-limiting requests. Try again later.");
+  const j = (await res.json().catch(() => null)) as IpWhoIsResponse | null;
+  if (!j?.success) throw new Error(j?.message || `ipwho.is returned HTTP ${res.status}`);
+  const asn = j.connection?.asn;
+  return {
+    ip: j.ip ?? "",
+    country: j.country ?? "",
+    countryCode: j.country_code ?? "",
+    region: j.region ?? "",
+    city: j.city ?? "",
+    lat: j.latitude ?? 0,
+    lon: j.longitude ?? 0,
+    org: j.connection?.org ?? "",
+    as: asn ? `AS${asn} ${j.connection?.org ?? ""}`.trim() : "",
+    isp: j.connection?.isp ?? "",
+    timezone: j.timezone?.id ?? "",
+    query: j.ip ?? "",
+  };
+}
+
 const FIELDS =
   "status,message,country,countryCode,region,regionName,city,lat,lon,isp,org,as,query,timezone";
 
 export async function ipLookup(ipOrEmpty: string): Promise<IpInfo> {
+  if (isWeb) return ipLookupWeb(ipOrEmpty);
   const trimmed = ipOrEmpty.trim().toLowerCase();
   const isSelf = trimmed === "" || trimmed === "my" || trimmed === "me";
 

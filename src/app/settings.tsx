@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { ToolDef } from "../tools/types";
+import { isWeb } from "../lib/platform";
 import { EditorDefaults } from "../lib/ui/CodeEditor";
 import { RememberInput, clearSavedInput } from "../lib/saved";
 
@@ -37,7 +38,8 @@ export const DEFAULT_SETTINGS: Settings = {
   wrapLines: false,
   lineNumbers: true,
   autoCheckUpdates: true,
-  clipboardSuggestions: true,
+  // Browsers ask before a page may read the clipboard, so there it waits until someone switches it on.
+  clipboardSuggestions: !isWeb,
   globalShortcut: true,
   rememberInput: true,
   shareUsage: true,

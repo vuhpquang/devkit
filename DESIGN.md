@@ -94,6 +94,11 @@ Window 1200 × 780 default, minimum 860 × 560 (`tauri.conf.json`). Sidebar ~244
 fills the rest; home cards in a 3-column grid that drops columns as the window narrows; at the
 minimum width the tool toolbar wraps to two lines. Dense by design (dial 7).
 
+Web version (devkit.vuhpquang.com): the same frame in a page. Under 720 px the sidebar is a drawer behind a scrim, the
+tool header drops its badge and Settings button, panel headers and toolbars wrap, side-by-side panes stack, `Kbd` hints
+hide on touch, fields are 16 px (iOS zoom). Tools that need the Mac app carry a neutral "Mac app" badge (a laptop glyph in
+the sidebar) and open an `EmptyState` with one primary button.
+
 ## 7. Depth, materials, glass
 
 Flat panels with 1 px borders; `--shadow-pop` only on popovers, menus and the command palette;

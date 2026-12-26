@@ -1,4 +1,5 @@
 mod img;
+mod img_core;
 mod menu;
 mod pulse;
 mod sys;

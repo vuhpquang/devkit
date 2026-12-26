@@ -69,12 +69,12 @@ export function Panel({
       )}
     >
       {(title || actions) && (
-        <header className="flex items-center gap-2 h-9 pl-3 pr-1.5 border-b border-line bg-surface-2/70 shrink-0">
+        <header className="flex items-center gap-2 h-9 max-[719px]:h-auto max-[719px]:min-h-9 max-[719px]:flex-wrap max-[719px]:py-1 pl-3 pr-1.5 border-b border-line bg-surface-2/70 shrink-0">
           {Icon && <Icon size={14} className="text-fg-faint" aria-hidden />}
           {title && <h2 className="text-sm font-semibold text-fg-muted uppercase tracking-[0.04em]">{title}</h2>}
           {meta && <span className="text-sm text-fg-faint tabular-nums truncate">{meta}</span>}
           <div className="flex-1" />
-          <div className="flex items-center gap-0.5">{actions}</div>
+          <div className="flex items-center gap-0.5 max-[719px]:flex-wrap">{actions}</div>
         </header>
       )}
       <div className={cx("flex-1 min-h-0", bodyClassName)}>{children}</div>

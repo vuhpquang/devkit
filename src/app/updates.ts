@@ -1,4 +1,5 @@
-import { fetch } from "@tauri-apps/plugin-http";
+import { fetch } from "../lib/http";
+import { isWeb } from "../lib/platform";
 
 export const REPO = "vuhpquang/devkit";
 const API = `https://api.github.com/repos/${REPO}`;
@@ -40,7 +41,7 @@ export function toRelease(j: unknown): Release {
 async function getJson(url: string): Promise<unknown> {
   let res: Response;
   try {
-    res = await fetch(url, { headers: { Accept: "application/vnd.github+json", "User-Agent": "DevKit" } });
+    res = await fetch(url, { headers: { Accept: "application/vnd.github+json", ...(isWeb ? {} : { "User-Agent": "DevKit" }) } });
   } catch {
     throw new Error("Couldn't reach GitHub. Check your connection and try again.");
   }

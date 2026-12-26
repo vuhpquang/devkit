@@ -4,10 +4,20 @@ import { readTextFile } from "@tauri-apps/plugin-fs";
 import { ArrowLeftRight, Diff, Eraser, FileText, FolderOpen, GitCompareArrows } from "lucide-react";
 import type { ToolDef } from "../types";
 import { Badge, Button, EditorPane, EmptyState, Notice, Panel, Split, ToolBar, ToolPage, cx } from "../../lib/ui";
+import { inApp } from "../../app/menuEvents";
 import { useSaved } from "../../lib/saved";
 import { diffText, toDiffRows, type DiffRow } from "./logic";
 
 async function pickFile(): Promise<string | null> {
+  if (!inApp()) {
+    return new Promise((resolve, reject) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.onchange = () => (input.files?.[0] ? input.files[0].text().then(resolve, reject) : resolve(null));
+      input.oncancel = () => resolve(null);
+      input.click();
+    });
+  }
   const path = await open({ multiple: false, directory: false });
   return typeof path === "string" ? readTextFile(path) : null;
 }

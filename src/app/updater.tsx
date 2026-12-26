@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import pkg from "../../package.json";
 import { compareVersions, fetchLatestRelease, type Release } from "./updates";
+import { isWeb } from "../lib/platform";
 import { useSettings } from "./settings";
 
 export type UpdateState =
@@ -51,7 +52,7 @@ export function UpdaterProvider({ children, version = pkg.version }: { children:
   );
 
   useEffect(() => {
-    if (!settings.autoCheckUpdates) return;
+    if (isWeb || !settings.autoCheckUpdates) return;
     const first = setTimeout(() => void check(false), FIRST_CHECK_MS);
     const every = setInterval(() => void check(false), EVERY_MS);
     return () => {

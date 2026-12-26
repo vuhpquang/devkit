@@ -8,6 +8,7 @@ Design system: `DESIGN.md` (look, tokens, components, render recipe, known gaps)
 ## Commands
 
 - `npm run dev` (frontend only) · `npm run tauri dev` (native shell)
+- Web version (devkit.vuhpquang.com): `npm run dev:web` · `npm run build:web` → `dist-web/` · deploy `scripts/deploy-web.sh` (see "Web version")
 - Tests: `npm test` (vitest) and `cargo test` in `src-tauri/`; type-check `npx tsc --noEmit`
 - Local bundle: `npm run tauri build -- --bundles app` → `src-tauri/target/release/bundle/macos/devkit.app`
 
@@ -18,6 +19,28 @@ Design system: `DESIGN.md` (look, tokens, components, render recipe, known gaps)
   `http:default` `allow` list in `src-tauri/capabilities/default.json` (not in `tauri.conf.json` `plugins.http`:
   tauri-plugin-http 2.5 panics at launch on a scope there).
 - Bundle id `com.quangvu.devkit` never changes (settings and the App Depot entry are keyed by it).
+
+## Web version (devkit.vuhpquang.com)
+
+Same `src/`, built with `vite --mode web`, which sets `__WEB__`; read it as `isWeb` from `src/lib/platform.ts`, never
+`inApp()` (false in `npm run dev` too). Live since 2026-12-26. Spec: `docs/superpowers/specs/2026-12-26-web-version-design.md`.
+
+- 36 of the 43 tools run there. A tool that can't gets `appOnly: true` in its `ToolDef` (macOS tools, GitLab): it stays
+  listed with a Mac app mark and opens `AppOnly.tsx`. A new tool works on the web by default, so check it there.
+- `vite.web.ts`: each tool's code is loaded when opened (`lazyTools` turns `tools/<id>/index.tsx` into its definition; so
+  `id`, `name`, `description` must be plain strings and `icon`, `component` plain identifiers, or the build fails), one
+  HTML page per tool, `_headers` with the CSP, sitemap, service worker (`web/sw.js`, works offline after one visit).
+- **CSP `connect-src` lists every host the page may call** (`CONNECT` in `vite.web.ts`). A new online tool adds its host
+  there, uses `fetch` from `src/lib/http.ts`, and the API must allow CORS.
+- `web/worker.ts` (Cloudflare Worker `devkit`, `web/wrangler.jsonc`): static files + `GET /api/whois` (TCP 43; same-origin
+  only, 20 lookups per minute per IP). IP Info uses ipwho.is there (ip-api.com's free API is http only).
+- Images: `web/img-wasm` compiles `src-tauri/src/img_core.rs` to WebAssembly (`rustup target add wasm32-unknown-unknown`
+  once), run in `src/lib/imageWorker.ts`; SVGs are drawn by the browser (`svgRaster.ts`), lossy WebP by `@jsquash/webp`.
+- Address = open tool (`route.ts`), so no "last tool" and no ‹ › buttons. Browsers keep ⌘1…⌘9, ⌘D, Ctrl+Tab and ⌘[ ⌘]:
+  the web uses ⌥0…⌥9 and ⌥D. Show keys through `Kbd` or `shortcut()`, which say Ctrl / Alt away from Apple devices.
+- Under 720 px the sidebar is a drawer (`useNarrow`) and layouts stack (`max-[719px]:`); keep 360 px free of overflow.
+- Usage: Pulse's `s.js`, source `devkit-web`; the Settings switch sets `window.pulseOff`.
+- Deploying the web version is separate from an app release; do both when a change is for both.
 
 ## System tools (macOS)
 
@@ -36,7 +59,7 @@ browser, so `npm run dev` shows an explanation instead of crashing).
   DevKit's PID exits, or the time limit passes. `cargo test` checks the rules with `pfctl -n`; the real effect needs
   the admin password, so verify by hand after changing it.
 - Hosts: saved through a temp file; the old file is kept as `/etc/hosts.devkit-backup`; DNS cache flushed.
-- Images (`src-tauri/src/img.rs`, binding `src/lib/image.ts`): decode PNG/JPEG/WebP/GIF/BMP/TIFF/ICO and SVG
+- Images (`src-tauri/src/img_core.rs`, Tauri commands in `img.rs`, binding `src/lib/image.ts`): decode PNG/JPEG/WebP/GIF/BMP/TIFF/ICO and SVG
   (resvg), resize (fit/fill/exact/percent, no upscaling of rasters unless asked), encode PNG/JPEG/WebP (lossy via
   libwebp, lossless)/GIF/BMP/TIFF/multi-size ICO. Bytes travel as a raw IPC body, options in the `x-devkit-options`
   header, the response is `u32 width, u32 height` (LE) + the file. WebKit can't encode WebP, hence Rust.

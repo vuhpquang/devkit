@@ -8,6 +8,9 @@ encoders, generators); v1.5 adds online tools via free, keyless APIs.
 - Implementation plan: [`../../docs/superpowers/plans/2026-06-22-devkit-v1.md`](../../docs/superpowers/plans/2026-06-22-devkit-v1.md)
 - Roadmap: [`PLAN.md`](PLAN.md)
 
+**Use it in your browser: [devkit.vuhpquang.com](https://devkit.vuhpquang.com)** has 36 of the tools, works offline after
+the first visit and keeps what you paste in the browser. The macOS system tools and GitLab need the app.
+
 ## Prerequisites
 
 | Requirement | Notes |

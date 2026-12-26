@@ -22,4 +22,6 @@ export interface ToolDef {
   keywords: string[];
   component: ComponentType;
   online?: boolean;
+  /** Needs the Mac app (system commands, or a private server): the web version lists it but shows how to get the app. */
+  appOnly?: boolean;
 }

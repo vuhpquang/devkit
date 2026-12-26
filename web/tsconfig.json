@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["worker.ts", "whois.ts", "worker-env.d.ts"],
+  "references": []
+}

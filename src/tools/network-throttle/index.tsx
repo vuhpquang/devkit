@@ -231,5 +231,6 @@ export const tool: ToolDef = {
   description: "Simulate a slow, medium or fast connection for the whole Mac",
   icon: Snail,
   keywords: ["throttle", "slow", "network", "link conditioner", "3g", "4g", "latency", "bandwidth", "packet loss", "simulate"],
+  appOnly: true,
   component: NetworkThrottle,
 };

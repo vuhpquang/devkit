@@ -1,4 +1,4 @@
-import { fetch } from "@tauri-apps/plugin-http";
+import { fetch } from "../../lib/http";
 
 export interface ExchangeRates {
   base: string;

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fetch } from "@tauri-apps/plugin-http";
-import { ipLookup } from "./logic";
+import { ipLookup, ipLookupWeb } from "./logic";
 
 vi.mock("@tauri-apps/plugin-http", () => ({
   fetch: vi.fn(),
@@ -99,5 +99,21 @@ describe("ipLookup", () => {
     await expect(ipLookup("8.8.8.8")).rejects.toThrow(
       "ip-api.com returned HTTP 429"
     );
+  });
+});
+
+describe("ipLookupWeb", () => {
+  const reply = (body: unknown, status = 200) => fetchWeb.mockResolvedValue(new Response(JSON.stringify(body), { status }));
+  const fetchWeb = mockFetch;
+
+  it("maps ipwho.is to the same fields", async () => {
+    reply({ success: true, ip: "8.8.8.8", country: "United States", country_code: "US", latitude: 1, longitude: 2, connection: { asn: 15169, org: "Google LLC", isp: "Google LLC" }, timezone: { id: "America/Los_Angeles" } });
+    expect(await ipLookupWeb("8.8.8.8")).toMatchObject({ ip: "8.8.8.8", countryCode: "US", as: "AS15169 Google LLC", lat: 1, timezone: "America/Los_Angeles" });
+    expect(fetchWeb.mock.lastCall?.[0]).toBe("https://ipwho.is/8.8.8.8");
+  });
+
+  it("passes on its error message", async () => {
+    reply({ success: false, message: "Reserved range" });
+    await expect(ipLookupWeb("10.0.0.1")).rejects.toThrow("Reserved range");
   });
 });

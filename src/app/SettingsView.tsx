@@ -2,7 +2,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Info, LayoutGrid, RefreshCw, Search, SlidersHorizontal, Type, type LucideIcon } from "lucide-react";
 import { tools, CATEGORY_ORDER } from "../tools/registry";
 import { Badge, Button, IconTile, Segmented, Select, Switch, TextInput, cx } from "../lib/ui";
-import { AboutContent, Sheet, UpdateActionButton, UpdateStatusLabel } from "./About";
+import { isWeb, shortcut } from "../lib/platform";
+import { AboutContent, GetMacAppButton, Sheet, UpdateActionButton, UpdateStatusLabel } from "./About";
 import { ReleaseNotes } from "./WhatsNew";
 import { FONT_SIZES, useSettings, type SidebarMode, type Startup } from "./settings";
 import { useTheme, type Theme } from "./theme";
@@ -36,7 +37,7 @@ function Section({ title, footer, children }: { title?: string; footer?: ReactNo
 
 function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-4 min-h-11 px-3.5 py-2">
+    <div className="flex items-center gap-4 min-h-11 px-3.5 py-2 max-[719px]:flex-wrap max-[719px]:gap-y-2">
       <div className="flex-1 min-w-0">
         <div className="text-base text-fg">{label}</div>
         {hint && <div className="text-sm text-fg-faint mt-0.5">{hint}</div>}
@@ -50,6 +51,9 @@ function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; ch
 
 export const SHARE_USAGE_FOOTNOTE =
   "Sends app launches, updates and the tools you open to pulse.vuhpquang.com. Nothing you type or paste, and no IP address is stored.";
+
+export const SHARE_USAGE_FOOTNOTE_WEB =
+  "Sends page views and the tools you open to pulse.vuhpquang.com, without cookies. Nothing you type or paste, and no IP address is stored.";
 
 /** Under the ⌥Space switch: why it isn't working, when it isn't. */
 function ShortcutHint() {
@@ -85,7 +89,7 @@ function GeneralPane() {
         footer={
           settings.sidebar === "autohide"
             ? "Move the pointer to the left edge of the window to bring the sidebar in."
-            : "⌘E or the sidebar button shows and hides it."
+            : shortcut("⌘E or the sidebar button shows and hides it.")
         }
       >
         <Row label="Sidebar">
@@ -101,6 +105,7 @@ function GeneralPane() {
             ]}
           />
         </Row>
+        {!isWeb && (
         <Row label="On launch, open">
           <Segmented<Startup>
             label="On launch, open"
@@ -113,7 +118,9 @@ function GeneralPane() {
             ]}
           />
         </Row>
+        )}
       </Section>
+      {!isWeb && (
       <Section title="Launcher" footer="⌥Space shows a search box over any app: type, pick a tool with ↑ ↓ and press ↵.">
         <Row label="Open DevKit with ⌥Space" hint={<ShortcutHint />}>
           <Switch
@@ -123,8 +130,16 @@ function GeneralPane() {
           />
         </Row>
       </Section>
-      <Section title="Clipboard" footer="The clipboard is read on this Mac only, when ⌘K or the launcher opens, and never sent anywhere.">
-        <Row label="Suggest tools from the clipboard" hint="⌘K and the launcher offer the tool for what you copied: JSON, a JWT, a timestamp…">
+      )}
+      <Section
+        title="Clipboard"
+        footer={
+          isWeb
+            ? shortcut("The clipboard is read in this browser only, when ⌘K opens, and never sent anywhere. Your browser may ask first.")
+            : "The clipboard is read on this Mac only, when ⌘K or the launcher opens, and never sent anywhere."
+        }
+      >
+        <Row label="Suggest tools from the clipboard" hint={shortcut(`${isWeb ? "⌘K offers" : "⌘K and the launcher offer"} the tool for what you copied: JSON, a JWT, a timestamp…`)}>
           <Switch
             label="Suggest tools from the clipboard"
             checked={settings.clipboardSuggestions}
@@ -132,8 +147,8 @@ function GeneralPane() {
           />
         </Row>
       </Section>
-      <Section title="Tool input" footer="Saved on this Mac only, in DevKit's own storage. Opened image files are not kept, only their options.">
-        <Row label="Remember tool input" hint="Every tool keeps what you typed, picked or switched on after DevKit quits. Turning this off forgets it all.">
+      <Section title="Tool input" footer={`Saved ${isWeb ? "in this browser" : "on this Mac"} only, in DevKit's own storage. Opened image files are not kept, only their options.`}>
+        <Row label="Remember tool input" hint={`Every tool keeps what you typed, picked or switched on after ${isWeb ? "you close the page" : "DevKit quits"}. Turning this off forgets it all.`}>
           <Switch label="Remember tool input" checked={settings.rememberInput} onChange={(rememberInput) => update({ rememberInput })} />
         </Row>
       </Section>
@@ -159,8 +174,8 @@ function ToolsPane() {
 
   return (
     <>
-      <Section footer="Off: no tool touches the network, and online tools disappear from ⌘K too.">
-        <Row label="Online tools" hint={tools.filter((t) => t.online).map((t) => t.name).join(", ")}>
+      <Section footer={shortcut("Off: no tool touches the network, and online tools disappear from ⌘K too.")}>
+        <Row label="Online tools" hint={tools.filter((t) => t.online && !(isWeb && t.appOnly)).map((t) => t.name).join(", ")}>
           <Switch label="Online tools" checked={settings.showOnlineTools} onChange={(showOnlineTools) => update({ showOnlineTools })} />
         </Row>
       </Section>
@@ -198,7 +213,7 @@ function ToolsPane() {
           </Section>
         );
       })}
-      <p className="text-sm text-fg-faint px-1">Hidden tools stay one ⌘K away.</p>
+      <p className="text-sm text-fg-faint px-1">{shortcut("Hidden tools stay one ⌘K away.")}</p>
     </>
   );
 }
@@ -254,6 +269,24 @@ function EditorPane() {
 function UpdatesPane() {
   const { settings, update } = useSettings();
   const { state, lastChecked, check } = useUpdater();
+  const privacy = (
+    <Section title="Privacy" footer={isWeb ? SHARE_USAGE_FOOTNOTE_WEB : SHARE_USAGE_FOOTNOTE}>
+      <Row label="Share anonymous usage data">
+        <Switch label="Share anonymous usage data" checked={settings.shareUsage} onChange={(shareUsage) => update({ shareUsage })} />
+      </Row>
+    </Section>
+  );
+  if (isWeb)
+    return (
+      <>
+        <Section footer="New versions arrive when you reload the page.">
+          <Row label="Web version, always up to date">
+            <GetMacAppButton />
+          </Row>
+        </Section>
+        {privacy}
+      </>
+    );
   return (
     <>
       <Section footer={lastChecked ? `Last checked ${lastChecked.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : undefined}>
@@ -280,11 +313,7 @@ function UpdatesPane() {
           <Switch label="Install updates automatically" checked={false} disabled onChange={() => {}} />
         </Row>
       </Section>
-      <Section title="Privacy" footer={SHARE_USAGE_FOOTNOTE}>
-        <Row label="Share anonymous usage data">
-          <Switch label="Share anonymous usage data" checked={settings.shareUsage} onChange={(shareUsage) => update({ shareUsage })} />
-        </Row>
-      </Section>
+      {privacy}
     </>
   );
 }
@@ -307,9 +336,9 @@ export function SettingsView({
   if (!open) return null;
   const current = PANES.find((p) => p.id === pane) ?? PANES[0];
   return (
-    <Sheet label="Settings" onClose={onClose} className="w-[780px] h-[580px] flex overflow-hidden">
-      <nav aria-label="Settings" className="w-[190px] shrink-0 bg-sidebar border-r border-line p-2 pt-4 flex flex-col gap-px">
-        <div className="px-2.5 pb-3 text-md font-semibold text-fg">Settings</div>
+    <Sheet label="Settings" onClose={onClose} className="w-[780px] h-[580px] flex max-[719px]:flex-col overflow-hidden">
+      <nav aria-label="Settings" className="w-[190px] shrink-0 bg-sidebar border-r border-line p-2 pt-4 flex flex-col gap-px max-[719px]:w-full max-[719px]:flex-row max-[719px]:overflow-x-auto max-[719px]:border-r-0 max-[719px]:border-b max-[719px]:pt-2 max-[719px]:pr-12">
+        <div className="px-2.5 pb-3 text-md font-semibold text-fg max-[719px]:hidden">Settings</div>
         {PANES.map((p) => {
           const on = p.id === current.id;
           const Icon = p.icon;
@@ -330,9 +359,9 @@ export function SettingsView({
           );
         })}
       </nav>
-      <div className="flex-1 min-w-0 flex flex-col bg-canvas">
-        <h2 className="shrink-0 h-12 flex items-center px-6 text-lg font-semibold text-fg border-b border-line">{current.label}</h2>
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-canvas">
+        <h2 className="shrink-0 h-12 flex items-center px-6 text-lg font-semibold text-fg border-b border-line max-[719px]:hidden">{current.label}</h2>
+        <div className="flex-1 overflow-y-auto px-6 py-5 max-[719px]:px-4">
           {current.id === "general" && <GeneralPane />}
           {current.id === "tools" && <ToolsPane />}
           {current.id === "editor" && <EditorPane />}

@@ -5,6 +5,7 @@ import { Badge, Button, EmptyState, Field, Notice, Panel, Segmented, Spinner, Te
 import { convertImage, formatBytes, imageInfo, MIME, renameExt, type Converted, type ImageInfo, type OutFormat } from "../../lib/image";
 import { sendTo, takeHandoff } from "../../app/handoff";
 import { CHECKER, pickImages, saveFile, useBlobUrl, useImageInput, type ImageFile } from "./files";
+import { shortcut } from "../../lib/platform";
 import { useSaved } from "../../lib/saved";
 import {
   buildOptions,
@@ -139,7 +140,7 @@ function ImageConverter() {
         >
           <EmptyState icon={ImageDown} title="Drop an image to convert">
             <p>SVG, PNG, JPEG, WebP, GIF, BMP, TIFF or ICO in — PNG, JPEG, WebP, GIF, BMP, TIFF or ICO out.</p>
-            <p className="mt-1">Or paste one (⌘V).</p>
+            <p className="mt-1">Or paste one ({shortcut("⌘V")}).</p>
             <Button className="mt-4" variant="primary" icon={FolderOpen} onClick={() => void open()}>
               Open image…
             </Button>
@@ -324,14 +325,14 @@ function ImageConverter() {
         </Button>
       </div>
       <p className="text-sm text-fg-faint shrink-0 flex items-center gap-1.5">
-        <ImagePlus size={13} aria-hidden /> Drop or paste (⌘V) another image any time to replace the source.
+        <ImagePlus size={13} aria-hidden /> Drop or paste ({shortcut("⌘V")}) another image any time to replace the source.
       </p>
     </ToolPage>
   );
 }
 
 export const tool: ToolDef = {
-  id: TOOL_ID,
+  id: "image-converter",
   name: "Image Converter",
   category: "Design",
   description: "Convert SVG, PNG, JPEG, WebP, GIF, BMP, TIFF and ICO images",

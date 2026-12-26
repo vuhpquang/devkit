@@ -251,6 +251,7 @@ export const tool: ToolDef = {
   description: "Switch the Mac's DNS: Google, Cloudflare, DNSPod or your own",
   icon: ServerCog,
   keywords: ["dns", "nameserver", "8.8.8.8", "1.1.1.1", "119.29.29.29", "cloudflare", "google", "dnspod", "network", "resolver"],
+  appOnly: true,
   component: DnsSwitcher,
 };
 

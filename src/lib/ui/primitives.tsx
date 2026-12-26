@@ -1,4 +1,5 @@
 import {
+  Children,
   forwardRef,
   useState,
   type ButtonHTMLAttributes,
@@ -7,6 +8,7 @@ import {
   type SelectHTMLAttributes,
 } from "react";
 import { Check, ChevronDown, Copy, type LucideIcon } from "lucide-react";
+import { shortcut } from "../platform";
 
 /** Joins class names, skipping falsy ones. */
 export function cx(...parts: (string | false | null | undefined)[]): string {
@@ -140,7 +142,7 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       className={cx(
-        "inline-flex items-center p-0.5 gap-0.5 bg-surface-3/80 border border-line rounded-md shrink-0",
+        "inline-flex items-center p-0.5 gap-0.5 bg-surface-3/80 border border-line rounded-md shrink-0 max-w-full overflow-x-auto [scrollbar-width:none]",
         size === "sm" ? "h-7" : "h-8",
       )}
     >
@@ -243,7 +245,7 @@ export function Kbd({ children, className }: { children: ReactNode; className?: 
         className,
       )}
     >
-      {children}
+      {shortcut(Children.toArray(children).join(""))}
     </kbd>
   );
 }

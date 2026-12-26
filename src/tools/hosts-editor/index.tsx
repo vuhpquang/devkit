@@ -180,5 +180,6 @@ export const tool: ToolDef = {
   description: "Edit /etc/hosts: switch entries on and off, add local domains",
   icon: ScrollText,
   keywords: ["hosts", "/etc/hosts", "domain", "local", "dns", "redirect", "block"],
+  appOnly: true,
   component: HostsEditor,
 };
