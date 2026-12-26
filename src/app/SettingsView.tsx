@@ -337,7 +337,7 @@ export function SettingsView({
   const current = PANES.find((p) => p.id === pane) ?? PANES[0];
   return (
     <Sheet label="Settings" onClose={onClose} className="w-[780px] h-[580px] flex max-[719px]:flex-col overflow-hidden">
-      <nav aria-label="Settings" className="w-[190px] shrink-0 bg-sidebar border-r border-line p-2 pt-4 flex flex-col gap-px max-[719px]:w-full max-[719px]:flex-row max-[719px]:overflow-x-auto max-[719px]:border-r-0 max-[719px]:border-b max-[719px]:pt-2 max-[719px]:pr-12">
+      <nav aria-label="Settings" className="w-[190px] shrink-0 bg-sidebar border-r border-line p-2 pt-4 flex flex-col gap-px max-[719px]:w-auto max-[719px]:mr-11 max-[719px]:bg-surface max-[719px]:flex-row max-[719px]:overflow-x-auto max-[719px]:border-r-0 max-[719px]:pt-2">
         <div className="px-2.5 pb-3 text-md font-semibold text-fg max-[719px]:hidden">Settings</div>
         {PANES.map((p) => {
           const on = p.id === current.id;
