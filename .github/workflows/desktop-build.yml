@@ -91,20 +91,20 @@ jobs:
         env:
           OS_NAME: ${{ runner.os }}
         run: |
-          mkdir -p dist
+          mkdir -p release-files
           case "$OS_NAME" in
             Windows)
-              cp src-tauri/target/release/bundle/msi/*.msi dist/DevKit-windows-x64.msi
-              cp src-tauri/target/release/bundle/nsis/*.exe dist/DevKit-windows-x64-setup.exe ;;
+              cp src-tauri/target/release/bundle/msi/*.msi release-files/DevKit-windows-x64.msi
+              cp src-tauri/target/release/bundle/nsis/*.exe release-files/DevKit-windows-x64-setup.exe ;;
             Linux)
-              cp src-tauri/target/release/bundle/deb/*.deb dist/DevKit-linux-x64.deb
-              cp src-tauri/target/release/bundle/appimage/*.AppImage dist/DevKit-linux-x64.AppImage ;;
+              cp src-tauri/target/release/bundle/deb/*.deb release-files/DevKit-linux-x64.deb
+              cp src-tauri/target/release/bundle/appimage/*.AppImage release-files/DevKit-linux-x64.AppImage ;;
           esac
-          ls -la dist
+          ls -la release-files
       - uses: actions/upload-artifact@v4
         with:
           name: devkit-${{ runner.os }}
-          path: dist/*
+          path: release-files/*
           if-no-files-found: error
 
   attach:
@@ -121,7 +121,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: devkit-*
-          path: dist
+          path: release-files
           merge-multiple: true
       - name: Attach to the release
-        run: gh release upload "$RELEASE_TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$RELEASE_TAG" release-files/* --clobber --repo "$GITHUB_REPOSITORY"
