@@ -122,6 +122,15 @@ install_app() {
     return 0
 }
 
+# The published release lives on GitHub, so this Mac keeps neither the build nor its cache (the next build starts
+# clean). Never after PUBLISH=0: that build is uploaded later.
+# dist/ stays: `cargo test` doesn't compile without it.
+clean_build() {
+    step "Removing the local build"
+    rm -rf build src-tauri/target || true
+    return 0
+}
+
 if [[ "$DRY_RUN" == "1" ]]; then
     # DRY_RUN=1 INSTALL=1 = preview: the owner tries this build in /Applications before deciding to release.
     if [[ "${INSTALL:-0}" == "1" ]]; then install_app; step "Preview installed (version bump reverted, nothing committed)."; fi
@@ -147,6 +156,7 @@ if [[ "$PUBLISH" != "0" ]]; then
 fi
 
 if [[ "${INSTALL:-0}" == "1" ]]; then install_app; fi
+if [[ "$PUBLISH" != "0" ]]; then clean_build; fi
 
 step "Released DevKit $VERSION"
 [[ "$PUBLISH" != "0" ]] || echo "    local only: commit + tag $TAG not pushed, no GitHub release yet"

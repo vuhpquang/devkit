@@ -208,6 +208,7 @@ DRY_RUN=1 scripts/release.sh X.Y.Z notes.md    # build + verify only
 It bumps `package.json`/`package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`/`Cargo.lock`,
 runs `npm test` + `cargo test`, builds the `.app`, verifies the signature and designated requirement, zips
 `build/DevKit-X.Y.Z.zip`, commits `release: vX.Y.Z`, tags, pushes and creates the GitHub release.
+Once published it deletes `build/` and `src-tauri/target/` (not with `PUBLISH=0`). `dist/` stays: `cargo test` needs it.
 Notes are user-facing (`## What's new` / `## Fixes`).
 
 Then from the hub root: `scripts/depot-publish.sh devkit` (must print `published`).
