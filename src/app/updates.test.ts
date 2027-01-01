@@ -6,6 +6,7 @@ describe("compareVersions", () => {
     expect(compareVersions("0.10.0", "0.9.9")).toBe(1);
     expect(compareVersions("v1.2.3", "1.2.3")).toBe(0);
     expect(compareVersions("1.2", "1.2.1")).toBe(-1);
+    for (const old of ["0.9.0", "0.10.3", "0.99.99"]) expect(compareVersions("v1.0.0", old)).toBe(1);
   });
 });
 

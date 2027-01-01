@@ -19,7 +19,7 @@ describe("About", () => {
     for (const name of ["vuhpquang.com", "GitHub", "LinkedIn", "Source code"]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
-    expect(screen.getByText("© 2026 Ha Phung Quang Vu")).toBeInTheDocument();
+    expect(screen.getByText(copyright(APP.firstYear))).toBeInTheDocument(); // the years follow the date
   });
 
   it("uses the exact author values", () => {
