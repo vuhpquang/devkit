@@ -9,7 +9,7 @@ describe("off the Mac", () => {
     Object.defineProperty(navigator, "platform", { value: "Win32", configurable: true });
     vi.resetModules();
     App = (await import("../App")).default;
-  });
+  }, 60_000); // the whole app again: over 10 s on a busy machine
   afterAll(() => {
     Object.defineProperty(navigator, "platform", { value: "MacIntel", configurable: true });
     vi.resetModules();
