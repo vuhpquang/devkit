@@ -141,7 +141,7 @@ fi
 step "Committing and tagging $TAG"
 git add "${BUMPED[@]}"
 MSG_FILE="$(mktemp)"
-printf 'release: %s\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n' "$TAG" > "$MSG_FILE"
+printf 'release: %s\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n' "$TAG" > "$MSG_FILE"
 git commit -q -F "$MSG_FILE"
 rm -f "$MSG_FILE"
 COMMITTED=1
