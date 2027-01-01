@@ -1,5 +1,6 @@
 /// <reference path="./worker-env.d.ts" />
 import { connect } from "cloudflare:sockets";
+import { overHttps } from "./https";
 import { cleanDomain, isFile, parseRefer } from "./whois";
 
 /**
@@ -72,7 +73,10 @@ async function whois(req: Request, env: Env): Promise<Response> {
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(req.url);
+    const url = new URL(req.url);
+    const secure = overHttps(url);
+    if (secure) return secure;
+    const { pathname } = url;
     if (pathname === "/api/whois") return whois(req, env);
     if (pathname.startsWith("/api/")) return text("Not found.", 404);
     const res = await env.ASSETS.fetch(req);
