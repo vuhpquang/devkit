@@ -67,8 +67,9 @@ Same `src/`, built with `vite --mode web`, which sets `__WEB__`; read it as `isW
   The web keeps it listed with a Mac badge (`appOnly`). Use `macOnly` for anything that calls macOS paths or tools.
 - `isApple()` decides ⌘ vs Ctrl labels and the launcher key (`LAUNCHER_SHORTCUT` in `src/app/launcher.ts`: ⌥Space on a
   Mac, Ctrl+Shift+Space elsewhere). Tests run with `navigator.platform` set to MacIntel (`src/test/setup.ts`).
-- Known gap: a few hard-coded "⌘" labels in JSX strings are still Mac-only text; use `shortcut()` for new ones.
-  Windows/Linux `ping`, `lsof` and network tools are not ported yet.
+- Key names in text always go through `shortcut()` or `Kbd`, the machine through `THIS_DEVICE` ("this Mac" / "this computer"),
+  and a key handler reads `onlyMod()` / `favoritesUseAlt()`, never `metaKey` alone (`src/app/otherPlatforms.test.tsx`).
+- Known gap: Windows/Linux `ping`, `lsof` and network tools are not ported yet.
 
 ## System tools (macOS)
 

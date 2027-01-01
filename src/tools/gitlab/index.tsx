@@ -4,6 +4,7 @@ import type { ToolDef } from "../types";
 import { Button, EmptyState, Field, Panel, Segmented, Select, Spinner, TextInput, ToolBar, ToolPage, cx } from "../../lib/ui";
 import { createClient, isConfigured, normalizeBase, parseSettings, type GitLabSettings, type MrStateFilter, type Role, type Tab, type TabWindow } from "./logic";
 import { SETTINGS_KEY, browserFetch, loadCache } from "./parts";
+import { THIS_DEVICE, isApple, onlyMod, shortcut } from "../../lib/platform";
 import { useToolActive } from "../../lib/toolActive";
 import { Pipelines } from "./Pipelines";
 import { MergeRequests } from "./MergeRequests";
@@ -58,9 +59,9 @@ function DaysInput({ value, onChange }: { value: number; onChange: (days: number
   );
 }
 
-/** ⌘R (by physical key, so any layout works). */
-export const isReloadKey = (e: Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">) =>
-  e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyR";
+/** ⌘R, Ctrl+R off the Mac (by physical key, so any layout works). */
+export const isReloadKey = (e: Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">, apple = isApple()) =>
+  onlyMod(e, apple) && e.code === "KeyR";
 
 function GitLab() {
   const [s, setS] = useGitLabSettings();
@@ -107,7 +108,7 @@ function GitLab() {
                 <Spinner /> {progress}
               </span>
             )}
-            <Button size="sm" variant="ghost" icon={RefreshCw} label="Reload (⌘R)" disabled={!configured || busy} onClick={() => load(s.tab)} />
+            <Button size="sm" variant="ghost" icon={RefreshCw} label={shortcut("Reload (⌘R)")} disabled={!configured || busy} onClick={() => load(s.tab)} />
             <Button
               size="sm"
               variant="ghost"
@@ -204,7 +205,7 @@ function GitLab() {
             </Button>
           </form>
           <p className="text-sm text-fg-faint mt-2.5">
-            Token scopes: read_api to list, api to retry or cancel pipelines. URL and token are stored on this Mac only.
+            Token scopes: read_api to list, api to retry or cancel pipelines. URL and token are stored on {THIS_DEVICE} only.
           </p>
         </Panel>
       )}

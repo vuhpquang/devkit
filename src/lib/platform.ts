@@ -24,8 +24,14 @@ export function onlyMod(e: Mods, apple = isApple()): boolean {
 /** Only ⌥ / Alt is down. The web uses it for favorites, since browsers keep ⌘1…⌘9 and ⌘D for themselves. */
 export const onlyAlt = (e: Mods): boolean => e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey;
 
-/** The modifier in front of the favorite keys (0…9 and D): ⌥ on the web and off Apple, ⌘ in the Mac app. */
-export const FAVORITE_MOD = isWeb || !isApple() ? "⌥" : "⌘";
+/** The favorite keys (0…9 and D) go with ⌥ / Alt on the web and in the Windows and Linux apps, with ⌘ in the Mac app. */
+export const favoritesUseAlt = (apple = isApple()): boolean => isWeb || !apple;
+
+/** The modifier in front of the favorite keys, for labels. */
+export const FAVORITE_MOD = favoritesUseAlt() ? "⌥" : "⌘";
+
+/** How a text names the machine: "stored on this Mac only", "on this computer" elsewhere. */
+export const THIS_DEVICE = isApple() ? "this Mac" : "this computer";
 
 /**
  * Whether a tool can run on this machine's OS. Tools that drive macOS itself (networksetup, pf, /etc/hosts, lsof and

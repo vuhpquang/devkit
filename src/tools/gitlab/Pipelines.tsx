@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotateCw, Workflow, X } from "lucide-react";
 import { Button, EmptyState, Notice, Panel, TextInput } from "../../lib/ui";
+import { shortcut } from "../../lib/platform";
 import {
   CANCELABLE,
   RETRYABLE,
@@ -365,7 +366,7 @@ export function Pipelines({
           />
         ) : (
           <EmptyState icon={Workflow} title="No pipelines yet">
-            Press Load (⌘R). Only your own pipelines, in the projects you worked in during the last Days.
+            Press Load ({shortcut("⌘R")}). Only your own pipelines, in the projects you worked in during the last Days.
           </EmptyState>
         )}
       </Panel>

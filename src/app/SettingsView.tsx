@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Info, LayoutGrid, RefreshCw, Search, SlidersHorizontal, Type, type LucideIcon } from "lucide-react";
 import { tools, CATEGORY_ORDER } from "../tools/registry";
 import { Badge, Button, IconTile, Segmented, Select, Switch, TextInput, cx } from "../lib/ui";
-import { isWeb, shortcut, toolRunsHere } from "../lib/platform";
+import { THIS_DEVICE, isWeb, shortcut, toolRunsHere } from "../lib/platform";
 import { AboutContent, GetMacAppButton, Sheet, UpdateActionButton, UpdateStatusLabel } from "./About";
 import { ReleaseNotes } from "./WhatsNew";
 import { FONT_SIZES, isToolVisible, useSettings, type SidebarMode, type Startup } from "./settings";
@@ -136,7 +136,7 @@ function GeneralPane() {
         footer={
           isWeb
             ? shortcut("The clipboard is read in this browser only, when ⌘K opens, and never sent anywhere. Your browser may ask first.")
-            : "The clipboard is read on this Mac only, when ⌘K or the launcher opens, and never sent anywhere."
+            : shortcut(`The clipboard is read on ${THIS_DEVICE} only, when ⌘K or the launcher opens, and never sent anywhere.`)
         }
       >
         <Row label="Suggest tools from the clipboard" hint={shortcut(`${isWeb ? "⌘K offers" : "⌘K and the launcher offer"} the tool for what you copied: JSON, a JWT, a timestamp…`)}>
@@ -147,7 +147,7 @@ function GeneralPane() {
           />
         </Row>
       </Section>
-      <Section title="Tool input" footer={`Saved ${isWeb ? "in this browser" : "on this Mac"} only, in DevKit's own storage. Opened image files are not kept, only their options.`}>
+      <Section title="Tool input" footer={`Saved ${isWeb ? "in this browser" : `on ${THIS_DEVICE}`} only, in DevKit's own storage. Opened image files are not kept, only their options.`}>
         <Row label="Remember tool input" hint={`Every tool keeps what you typed, picked or switched on after ${isWeb ? "you close the page" : "DevKit quits"}. Turning this off forgets it all.`}>
           <Switch label="Remember tool input" checked={settings.rememberInput} onChange={(rememberInput) => update({ rememberInput })} />
         </Row>

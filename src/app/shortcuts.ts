@@ -1,4 +1,4 @@
-import { FAVORITE_MOD, isWeb, onlyMod } from "../lib/platform";
+import { FAVORITE_MOD, isApple, isWeb, onlyMod } from "../lib/platform";
 
 /** Every keyboard shortcut DevKit has, for the ⌘/ sheet. Keep it in step with the handlers in App.tsx and Sidebar. */
 export interface ShortcutGroup {
@@ -16,7 +16,7 @@ const ALL_GROUPS: ShortcutGroup[] = [
       { keys: [[FAVORITE_MOD, "1"], [FAVORITE_MOD, "9"]], label: "Open favorite 1 to 9", range: true },
       { keys: [["⌃", "Tab"], ["⌃", "⇧", "Tab"]], label: "Cycle favorites" },
       { keys: [["⌘", "["], ["⌘", "]"]], label: "Back / forward" },
-      { keys: [["⌘", "E"], ["⌃", "⌘", "S"]], label: "Toggle sidebar" },
+      { keys: isApple() ? [["⌘", "E"], ["⌃", "⌘", "S"]] : [["⌘", "E"]], label: "Toggle sidebar" },
     ],
   },
   {
@@ -30,7 +30,8 @@ const ALL_GROUPS: ShortcutGroup[] = [
   {
     title: "App",
     items: [
-      { keys: [["⌥", "Space"]], label: "Launcher, from any app" },
+      // Same keys as LAUNCHER_SHORTCUT in launcher.ts.
+      { keys: [isApple() ? ["⌥", "Space"] : ["⌃", "⇧", "Space"]], label: "Launcher, from any app" },
       { keys: [["⌘", ","]], label: "Settings" },
       { keys: [["⌘", "/"]], label: "Keyboard shortcuts" },
       { keys: [["Esc"]], label: "Close a dialog or the palette" },

@@ -1,3 +1,5 @@
+import { isApple, onlyMod } from "../lib/platform";
+
 /** Back / forward through the tools you opened, like a browser (⌘[ / ⌘]). `null` = the All tools home. */
 export interface NavHistory {
   entries: (string | null)[];
@@ -21,8 +23,11 @@ export function step(h: NavHistory, delta: -1 | 1): NavHistory | null {
   return index >= 0 && index < h.entries.length ? { ...h, index } : null;
 }
 
-/** ⌘[ = -1, ⌘] = 1 (by physical key), otherwise null. */
-export function historyKey(e: Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">): -1 | 1 | null {
-  if (!e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return null;
+/** ⌘[ = -1, ⌘] = 1 (by physical key; Ctrl off the Mac), otherwise null. */
+export function historyKey(
+  e: Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">,
+  apple = isApple(),
+): -1 | 1 | null {
+  if (!onlyMod(e, apple)) return null;
   return e.code === "BracketLeft" ? -1 : e.code === "BracketRight" ? 1 : null;
 }

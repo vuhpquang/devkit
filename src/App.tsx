@@ -25,7 +25,7 @@ import { getToolById } from "./tools/registry";
 import type { ToolDef } from "./tools/types";
 import { Button, cx, IconTile, OnlineBadge } from "./lib/ui";
 import { openExternal } from "./lib/openExternal";
-import { FAVORITE_MOD, isWeb, onlyAlt, shortcut } from "./lib/platform";
+import { FAVORITE_MOD, favoritesUseAlt, isWeb, onlyAlt, shortcut } from "./lib/platform";
 import { useNarrow } from "./lib/useNarrow";
 import { AppOnly, MacAppBadge } from "./app/AppOnly";
 import { ToolBoundary } from "./app/ToolBoundary";
@@ -301,7 +301,7 @@ function Shell() {
         }
         return;
       }
-      if (isWeb && e.code === "KeyD" && onlyAlt(e) && activeId) {
+      if (favoritesUseAlt() && e.code === "KeyD" && onlyAlt(e) && activeId) {
         e.preventDefault();
         toggleFavorite(activeId);
         return;
@@ -410,11 +410,11 @@ function Shell() {
         />
         {!isWeb && (
           <>
-            <Button variant="ghost" icon={ChevronLeft} label="Back (⌘[)" disabled={history.index === 0} onClick={() => go(-1)} />
+            <Button variant="ghost" icon={ChevronLeft} label={shortcut("Back (⌘[)")} disabled={history.index === 0} onClick={() => go(-1)} />
             <Button
               variant="ghost"
               icon={ChevronRight}
-              label="Forward (⌘])"
+              label={shortcut("Forward (⌘])")}
               disabled={history.index === history.entries.length - 1}
               onClick={() => go(1)}
             />
